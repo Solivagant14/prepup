@@ -56,7 +56,7 @@ Do those in two releases: first ship code that no longer needs the old shape; in
 
 Staging holds test data only. Three workflows look after it, and each refuses to run if its secret points at the production project:
 
-- **Staging** runs main's migrations after every merge.
+- **Staging** runs main's migrations after every merge, waits until staging.prepup.site runs the new commit, then comments on the merged pull request with the link to test it.
 - **Staging - try a PR's migrations** applies a pull request's SQL files (with main's code) so its preview works before merging.
 - **Staging reset** (type `reset staging` to confirm) drops PrepUp's tables and rebuilds them from `main`. Use it after trying migrations you didn't merge. Sign-in accounts are kept.
 
