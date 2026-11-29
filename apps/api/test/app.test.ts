@@ -1,6 +1,6 @@
 import { FIXED_RULES, InMemoryRepository, PrepUpService } from "@prepup/core";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { DevAuthenticator, SupabaseAuthenticator } from "../src/auth.js";
 import { loadConfig } from "../src/config.js";
@@ -41,6 +41,28 @@ async function mcp(user: string, method: string, params: Record<string, unknown>
   expect(res.status).toBe(200);
   return (await res.json()) as { result?: any; error?: any };
 }
+
+describe("health", () => {
+  it("reports the deployed commit so a release can tell when it is live", async () => {
+    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "abc123");
+    try {
+      const res = await app.request("/health");
+      expect(await res.json()).toEqual({ ok: true, commit: "abc123" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("reports no commit outside Vercel", async () => {
+    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", undefined);
+    try {
+      const res = await app.request("/health");
+      expect(await res.json()).toEqual({ ok: true, commit: null });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
 
 describe("discovery and auth", () => {
   it("publishes protected-resource metadata pointing at Supabase Auth", async () => {

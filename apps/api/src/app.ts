@@ -55,7 +55,8 @@ export function createApp(opts: AppOptions) {
     return c.json({ error: "internal", message: "Something went wrong" }, 500);
   });
 
-  app.get("/health", (c) => c.json({ ok: true }));
+  // `commit` lets the Release workflow see when its version is live.
+  app.get("/health", (c) => c.json({ ok: true, commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null }));
 
   // Public settings the web app needs before sign-in. The publishable key is
   // designed to be public; nothing secret is returned here.

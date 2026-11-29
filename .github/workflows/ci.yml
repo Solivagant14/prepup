@@ -4,12 +4,24 @@ on:
   push:
     branches: [main]
   pull_request:
+    # labeled/unlabeled re-run the migration check when "breaking-migration" changes
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -20,3 +32,30 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm build:vercel
+
+      # schema.ts and the committed SQL must match: a schema change without
+      # `pnpm db:generate` would ship code expecting columns that never get created.
+      - name: Migrations match the schema
+        run: |
+          pnpm db:generate
+          if [ -n "$(git status --porcelain packages/db/migrations)" ]; then
+            git status --porcelain packages/db/migrations
+            echo "::error::packages/db/src/schema.ts changed without a migration. Run 'pnpm db:generate' and commit the SQL."
+            exit 1
+          fi
+
+      # New migrations must be additive ("expand, then contract", docs/releasing.md).
+      - name: Migrations are safe to run before deploying
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          LABELLED: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-migration') }}
+        run: |
+          files=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- 'packages/db/migrations/*.sql')
+          if [ -z "$files" ]; then echo "No new migrations."; exit 0; fi
+          if node scripts/check-migrations.mjs $files; then exit 0; fi
+          if [ "$LABELLED" = "true" ]; then
+            echo "::warning::Breaking migration accepted by label. Release it in the order planned (docs/releasing.md)."
+            exit 0
+          fi
+          exit 1

@@ -1,0 +1,55 @@
+name: Staging
+
+# Keeps the staging database in step with `main`. Every push to main is
+# deployed by Vercel as a preview at staging.prepup.site; this applies the
+# migrations that code needs. Migrations are additive, so it is safe if the
+# new code goes live a moment before or after.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-db
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      PROD_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+    steps:
+      - name: Check the secret is set and isn't production
+        id: ready
+        run: |
+          if [ -z "$STAGING_DATABASE_URL" ]; then
+            echo "::notice::Staging is off: set STAGING_DATABASE_URL (docs/releasing.md)."
+            echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          ref() { echo "$1" | sed -E 's#^[a-z]+://[^.]+\.([^:@]+)[:@].*#\1#'; }
+          if [ -n "$PROD_DATABASE_URL" ] && [ "$(ref "$STAGING_DATABASE_URL")" = "$(ref "$PROD_DATABASE_URL")" ]; then
+            echo "::error::STAGING_DATABASE_URL points at the production project. Refusing."
+            exit 1
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.run == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.ready.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.ready.outputs.run == 'true'
+      - name: Migrate staging
+        if: steps.ready.outputs.run == 'true'
+        run: DATABASE_URL="$STAGING_DATABASE_URL" pnpm db:migrate

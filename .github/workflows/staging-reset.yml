@@ -1,0 +1,59 @@
+name: Staging reset
+
+# Wipes the staging database's PrepUp tables and rebuilds them from main's
+# migrations. Staging holds test data only, so this is safe; sign-in accounts
+# (Supabase's auth schema) are kept. Use it when staging gets messy, or after
+# trying a pull request's migrations that you then rejected.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "reset staging" to confirm'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-db
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    if: inputs.confirm == 'reset staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      PROD_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+    steps:
+      - name: Refuse anything but staging
+        run: |
+          [ -n "$STAGING_DATABASE_URL" ] || { echo "::error::STAGING_DATABASE_URL is not set."; exit 1; }
+          ref() { echo "$1" | sed -E 's#^[a-z]+://[^.]+\.([^:@]+)[:@].*#\1#'; }
+          if [ -n "$PROD_DATABASE_URL" ] && [ "$(ref "$STAGING_DATABASE_URL")" = "$(ref "$PROD_DATABASE_URL")" ]; then
+            echo "::error::STAGING_DATABASE_URL points at the production project. Refusing."
+            exit 1
+          fi
+
+      - name: Drop PrepUp's tables
+        run: |
+          docker run --rm -e PGURL="$STAGING_DATABASE_URL" postgres:17 psql "$PGURL" -v ON_ERROR_STOP=1 -c "
+            DO \$\$ DECLARE t record; BEGIN
+              FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+                EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', t.tablename);
+              END LOOP;
+            END \$\$;
+            DROP SCHEMA IF EXISTS drizzle CASCADE;"
+
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Rebuild from main's migrations
+        run: DATABASE_URL="$STAGING_DATABASE_URL" pnpm db:migrate
