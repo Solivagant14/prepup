@@ -70,6 +70,8 @@ jobs:
       SHA: ${{ github.sha }}
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
+      TEST_EMAIL: ${{ vars.STAGING_TEST_EMAIL }}
+      TEST_PASSWORD: ${{ vars.STAGING_TEST_PASSWORD }}
     steps:
       - name: Wait for staging to run this commit
         id: live
@@ -87,7 +89,13 @@ jobs:
         run: |
           pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].number // empty')
           [ -n "$pr" ] || { echo "No merged pull request for ${SHA:0:7}; nothing to comment on."; exit 0; }
-          gh api "repos/$REPO/issues/$pr/comments" -f body="**Live on staging:** $STAGING_URL (commit \`${SHA:0:7}\`, staging database).
+          login=""
+          if [ -n "$TEST_EMAIL" ] && [ -n "$TEST_PASSWORD" ]; then
+            login="
 
-          Test it there. When staging looks right, ship it with **Actions → Release → Run workflow**. See [Releasing](https://github.com/$REPO/blob/main/docs/releasing.md)." >/dev/null
+          **Shared test login** (staging only, resets as needed): \`$TEST_EMAIL\` / \`$TEST_PASSWORD\`"
+          fi
+          gh api "repos/$REPO/issues/$pr/comments" -f body="**Live on staging:** $STAGING_URL (commit \`${SHA:0:7}\`, staging database).$login
+
+          Test it there, on the site or through your assistant's connector at \`$STAGING_URL/mcp\`. When staging looks right, ship it with **Actions → Release → Run workflow**. See [Releasing](https://github.com/$REPO/blob/main/docs/releasing.md)." >/dev/null
           echo "Commented on #$pr."
