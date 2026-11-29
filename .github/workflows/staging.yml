@@ -1,9 +1,10 @@
 name: Staging
 
-# Keeps the staging database in step with `main`. Every push to main is
-# deployed by Vercel as a preview at staging.prepup.site; this applies the
-# migrations that code needs. Migrations are additive, so it is safe if the
-# new code goes live a moment before or after.
+# Keeps staging in step with `main`. Every push to main is deployed by Vercel
+# as a preview at staging.prepup.site; this applies the migrations that code
+# needs, waits until the site runs the new commit, then comments on the merged
+# pull request so it can be tested before the next Release. Migrations are
+# additive, so it is safe if the new code goes live a moment before or after.
 
 on:
   push:
@@ -12,6 +13,9 @@ on:
 
 permissions:
   contents: read
+
+env:
+  STAGING_URL: ${{ vars.STAGING_URL || 'https://staging.prepup.site' }}
 
 concurrency:
   group: staging-db
@@ -53,3 +57,37 @@ jobs:
       - name: Migrate staging
         if: steps.ready.outputs.run == 'true'
         run: DATABASE_URL="$STAGING_DATABASE_URL" pnpm db:migrate
+
+  announce:
+    needs: migrate
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      SHA: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Wait for staging to run this commit
+        id: live
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsS --max-time 15 "$STAGING_URL/health" | jq -r '.commit // empty' || true)
+            if [ "$live" = "$SHA" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::$STAGING_URL didn't serve ${SHA:0:7} within 10 minutes; no comment posted."
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+
+      - name: Comment on the merged pull request
+        if: steps.live.outputs.ok == 'true'
+        run: |
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].number // empty')
+          [ -n "$pr" ] || { echo "No merged pull request for ${SHA:0:7}; nothing to comment on."; exit 0; }
+          gh api "repos/$REPO/issues/$pr/comments" -f body="**Live on staging:** $STAGING_URL (commit \`${SHA:0:7}\`, staging database).
+
+          Test it there. When staging looks right, ship it with **Actions → Release → Run workflow**. See [Releasing](https://github.com/$REPO/blob/main/docs/releasing.md)." >/dev/null
+          echo "Commented on #$pr."
