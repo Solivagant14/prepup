@@ -28,3 +28,5 @@
 - Never push to `main`; work on a branch and open a PR.
 - Add or update tests with every rule change; `pnpm test` must pass.
 - Don't deploy or run migrations against Supabase unless asked.
+- Migrations only add things (expand, then contract): production is migrated before its new code is live and a rollback keeps the database. `scripts/check-migrations.mjs` enforces this in CI; see `docs/releasing.md`.
+- Production deploys from the `production` branch, moved only by the Release workflow. Never push to it.

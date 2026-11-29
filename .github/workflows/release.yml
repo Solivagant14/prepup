@@ -1,0 +1,160 @@
+name: Release
+
+# Ships what is on staging (main) to production, in a fixed order:
+#   1. back up production (stops if this fails)
+#   2. run migrations on production (they are additive, so the old code keeps working)
+#   3. move the `production` branch, which Vercel deploys to the production domain
+#   4. wait for the new version, then smoke-test it
+#   5. tag the version and publish release notes
+# To roll back, run it with `ref` set to an earlier tag, e.g. v0.8.0. See docs/releasing.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump: patch = fixes, minor = features, major = breaking"
+        type: choice
+        options: [minor, patch, major]
+        default: minor
+      ref:
+        description: "What to ship: main, or an earlier tag (e.g. v0.8.0) to roll back"
+        type: string
+        default: main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  SITE: ${{ vars.PRODUCTION_URL || 'https://prepup.site' }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      mode: ${{ steps.plan.outputs.mode }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Work out what to ship
+        id: plan
+        env:
+          REF: ${{ inputs.ref }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$REF" >/dev/null; then
+            mode=rollback; sha=$(git rev-parse "refs/tags/$REF^{commit}"); version="$REF"
+          else
+            mode=release; sha=$(git rev-parse "origin/$REF")
+            live=$(git rev-parse origin/production 2>/dev/null || true)
+            if [ "$sha" = "$live" ]; then
+              echo "::error::$REF ($sha) is already live. Nothing new to release."; exit 1
+            fi
+            last=$(git tag --list 'v*.*.*' --sort=-v:refname | head -1)
+            IFS=. read -r major minor patch <<< "${last:-v0.7.0}"; major=${major#v}
+            case "$BUMP" in
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              patch) patch=$((patch + 1)) ;;
+            esac
+            version="v$major.$minor.$patch"
+            if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+              echo "::error::Tag $version already exists."; exit 1
+            fi
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "### $mode $version → \`${sha:0:7}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  backup:
+    needs: prepare
+    uses: ./.github/workflows/backup.yml
+    with:
+      required: true
+    secrets: inherit
+
+  deploy:
+    needs: [prepare, backup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SHA: ${{ needs.prepare.outputs.sha }}
+      MODE: ${{ needs.prepare.outputs.mode }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        if: needs.prepare.outputs.mode == 'release'
+      - uses: actions/setup-node@v4
+        if: needs.prepare.outputs.mode == 'release'
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: needs.prepare.outputs.mode == 'release'
+
+      # Uses the production session pooler (port 5432), the same secret backups use.
+      - name: Migrate production
+        if: needs.prepare.outputs.mode == 'release'
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: pnpm db:migrate
+
+      - name: Move the production branch
+        run: |
+          if [ "$MODE" = "rollback" ]; then
+            git push --force origin "$SHA:refs/heads/production"
+          else
+            git push origin "$SHA:refs/heads/production"
+          fi
+
+      - name: Wait for the new version to go live
+        run: |
+          for i in $(seq 1 60); do
+            live=$(curl -fsS --max-time 15 "$SITE/health" | jq -r '.commit // empty' || true)
+            if [ "$live" = "$SHA" ]; then echo "Live after ~$((i * 10))s."; exit 0; fi
+            sleep 10
+          done
+          echo "::error::$SITE didn't serve $SHA within 10 minutes. Check the deployment in Vercel."
+          exit 1
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          resource=$(curl -fsS "$SITE/.well-known/oauth-protected-resource/mcp" | jq -r .resource)
+          [ "$resource" = "$SITE/mcp" ] || { echo "::error::Connector address is $resource, expected $SITE/mcp"; exit 1; }
+          tools=$(curl -fsS "$SITE/connector" | jq '.tools | length')
+          [ "$tools" -gt 0 ] || { echo "::error::The connector lists no tools."; exit 1; }
+          echo "Healthy: connector at $resource with $tools tools."
+
+      - name: Tag and publish release notes
+        if: needs.prepare.outputs.mode == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag "$VERSION" "$SHA"
+          git push origin "$VERSION"
+          gh release create "$VERSION" --target "$SHA" --title "$VERSION" --generate-notes
+
+      - name: How to roll back
+        if: failure()
+        run: |
+          {
+            echo "### Release failed"
+            echo "Production may now run the new code. To go back:"
+            echo "- Vercel → Deployments → the previous production deployment → **Instant Rollback** (one step back on Hobby), or"
+            echo "- run **Release** again with \`ref\` set to the previous tag."
+            echo "Migrations are additive, so the old code works with the migrated database."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -69,14 +69,16 @@ Read [docs/architecture.md](docs/architecture.md). It is short, and it lists the
 
 1. Fork the repo and create a branch from `main`.
 2. Make the change. Add or update a test with every rule change.
-3. If you changed the database schema, run `pnpm db:generate` and commit the generated SQL.
+3. If you changed the database schema, run `pnpm db:generate` and commit the generated SQL. Migrations must only add things, so the running version keeps working ([why](docs/releasing.md#migrations-expand-then-contract)).
 4. Run the checks CI runs:
 
    ```bash
    pnpm typecheck && pnpm test && pnpm build && pnpm build:vercel
    ```
 
-5. Open a pull request against `main` and fill in the template. Keep it to one topic; small pull requests are reviewed faster.
+5. Open a pull request against `main` and fill in the template. Keep it to one topic; small pull requests are reviewed faster. Vercel posts a preview link on the pull request.
+
+Merged changes go to staging first and reach prepup.site in the next release ([Releasing](docs/releasing.md)).
 
 Never commit secrets. `.env` is gitignored; keep keys out of code, issues and screenshots.
 

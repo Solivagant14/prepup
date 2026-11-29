@@ -8,6 +8,18 @@ on:
   schedule:
     - cron: "40 20 * * *" # 20:40 UTC, 02:10 in India
   workflow_dispatch:
+  # The Release workflow calls this first and stops if it fails.
+  workflow_call:
+    inputs:
+      required:
+        description: Fail, rather than skip, when the secrets are missing
+        type: boolean
+        default: false
+    secrets:
+      BACKUP_DATABASE_URL:
+        required: false
+      BACKUP_PASSPHRASE:
+        required: false
 
 permissions:
   contents: read
@@ -28,6 +40,10 @@ jobs:
         id: ready
         run: |
           if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            if [ "${{ inputs.required }}" = "true" ]; then
+              echo "::error::A release needs a backup first: set BACKUP_DATABASE_URL and BACKUP_PASSPHRASE (docs/backups.md)."
+              exit 1
+            fi
             echo "::notice::Backups are off: set BACKUP_DATABASE_URL and BACKUP_PASSPHRASE (docs/backups.md)."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
