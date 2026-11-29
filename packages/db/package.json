@@ -18,7 +18,7 @@
     "postgres": "^3.4.9"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.15",
+    "@electric-sql/pglite": "^0.6.0",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15"
   }

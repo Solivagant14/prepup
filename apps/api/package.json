@@ -15,12 +15,12 @@
     "@prepup/contracts": "workspace:*",
     "@prepup/core": "workspace:*",
     "@prepup/db": "workspace:*",
-    "hono": "^4.13.17",
-    "jose": "^6.2.16",
+    "hono": "^4.13.22",
+    "jose": "^6.2.18",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.15",
+    "@electric-sql/pglite": "^0.6.0",
     "drizzle-orm": "^0.45.4",
     "tsup": "^8.5.1",
     "tsx": "^4.23.15"
