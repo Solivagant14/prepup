@@ -51,11 +51,20 @@ describe("cardLook", () => {
     expect(cardLook(topic({ score: 4, daysUntilDrop: 14 })).background).toBe(RAMP[3]);
   });
 
-  it("pales toward the level below as the card goes unreviewed", () => {
-    const fresh = cardLook(topic({ score: 4, daysUntilDrop: 14 })).background;
-    const old = cardLook(topic({ score: 4, daysUntilDrop: 2, fadingSoon: true })).background;
-    expect(old).not.toBe(fresh);
-    expect(old).toBe(mix(RAMP[3], RAMP[2], (12 / 14) * 0.8));
+  it("keeps the level's colour until the last 3 days", () => {
+    expect(cardLook(topic({ score: 4, daysUntilDrop: 12 })).background).toBe(RAMP[3]);
+    expect(cardLook(topic({ score: 4, daysUntilDrop: 4 })).background).toBe(RAMP[3]);
+  });
+
+  it("pales toward the level below in the last 3 days", () => {
+    const at = (d: number) => cardLook(topic({ score: 4, daysUntilDrop: d, fadingSoon: true })).background;
+    expect(at(3)).toBe(mix(RAMP[3], RAMP[2], (1 / 3) * 0.8));
+    expect(at(2)).toBe(mix(RAMP[3], RAMP[2], (2 / 3) * 0.8));
+    expect(at(1)).toBe(mix(RAMP[3], RAMP[2], 0.8));
+  });
+
+  it("never pales a 1, which can't drop", () => {
+    expect(cardLook(topic({ score: 1, daysUntilDrop: null })).background).toBe(RAMP[0]);
   });
 
   it("shows the countdown only in the last 3 days", () => {
