@@ -1,6 +1,6 @@
 /**
  * The "automatic linking" switch: whether the user's assistant may link new
- * topics to what they build on without asking first. Off until they turn it on.
+ * topics to what they build on without asking first. On for new accounts; the user can turn it off.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Api, TestingSetup } from "../lib/api.js";

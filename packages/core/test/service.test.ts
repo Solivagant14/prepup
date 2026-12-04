@@ -301,7 +301,7 @@ describe("testing style", () => {
     expect(await service.getSettings(alice)).toEqual({
       testingStyle: DEFAULT_TESTING_STYLE,
       preset: "interviewer",
-      autoLink: false,
+      autoLink: true,
       updatedAt: null,
     });
 
@@ -310,7 +310,7 @@ describe("testing style", () => {
     expect(saved).toEqual({
       testingStyle: "Test me like a customer who is not technical.",
       preset: null,
-      autoLink: false,
+      autoLink: true,
       updatedAt: "2026-11-02T09:00:00.000Z",
     });
     expect((await service.getSettings(bob)).preset).toBe("interviewer");
@@ -462,13 +462,13 @@ describe("decks", () => {
 });
 
 describe("automatic linking", () => {
-  it("is off until the user turns it on, and doesn't touch their testing style", async () => {
+  it("is on for new accounts until the user turns it off, and doesn't touch their testing style", async () => {
     const { service } = setup();
     const me = await service.resolveActor("user-1");
-    expect(await service.getSettings(me)).toMatchObject({ autoLink: false, preset: "interviewer" });
-    expect(await service.updateSettings(me, { autoLink: true })).toMatchObject({ autoLink: true, preset: "interviewer" });
-    expect(await service.autoLink(me)).toBe(true);
-    expect(await service.autoLink(await service.resolveActor("user-2"))).toBe(false);
+    expect(await service.getSettings(me)).toMatchObject({ autoLink: true, preset: "interviewer" });
+    expect(await service.updateSettings(me, { autoLink: false })).toMatchObject({ autoLink: false, preset: "interviewer" });
+    expect(await service.autoLink(me)).toBe(false);
+    expect(await service.autoLink(await service.resolveActor("user-2"))).toBe(true);
     await expect(service.updateSettings(me, {})).rejects.toMatchObject({ code: "invalid" });
   });
 

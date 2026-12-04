@@ -295,7 +295,8 @@ export class PostgresRepository implements PrepUpRepository {
       .from(userSettings)
       .where(eq(userSettings.userId, userId))
       .limit(1);
-    return row?.autoLink ?? false;
+    // No row yet: a new account, which gets the default (on). Older accounts were saved as off.
+    return row?.autoLink ?? true;
   }
 
   async saveAutoLink(userId: string, autoLink: boolean, now: Date): Promise<void> {

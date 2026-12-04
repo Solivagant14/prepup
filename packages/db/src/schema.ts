@@ -147,8 +147,11 @@ export const userSettings = pgTable(
     userId: uuid("user_id").primaryKey(),
     /** Null until the user saves a style of their own (they get the default). */
     testingStyle: text("testing_style"),
-    /** Whether their assistant may link new topics to their prerequisites without asking first. Off unless they turn it on. */
-    autoLink: boolean("auto_link").notNull().default(false),
+    /**
+     * Whether their assistant may link new topics to their prerequisites without asking first.
+     * On for new accounts; accounts from before it was on by default were saved as off (migration 0008).
+     */
+    autoLink: boolean("auto_link").notNull().default(true),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [check("user_settings_style_length", sql`char_length(${t.testingStyle}) BETWEEN 1 AND 1500`)],

@@ -76,7 +76,7 @@ export const TOOLS = {
   link_topics: {
     title: "Link a topic to what it builds on",
     description:
-      'Record that one topic builds on another: term builds on buildsOnTerm ("RAG" builds on "Embeddings"). Only call after the user has said yes to that link, unless they turned on automatic linking (whoami and add_topic say so): then link direct prerequisites without asking and tell them afterwards. Both topics must already be in the same deck: links stay inside one deck. A link that would make a loop is refused. Links never change a score or the fade clock. Safe to call twice.',
+      'Record that one topic builds on another: term builds on buildsOnTerm ("RAG" builds on "Embeddings"). Only call after the user has said yes to that link, unless automatic linking is on (whoami and add_topic say so): then link direct prerequisites without asking and tell them afterwards. Both topics must already be in the same deck: links stay inside one deck. A link that would make a loop is refused. Links never change a score or the fade clock. Safe to call twice.',
     readOnly: false,
   },
   unlink_topics: {
