@@ -404,8 +404,9 @@ function Scores() {
       </p>
       <ul>
         <li>Only a test with your assistant restarts the {FADE_DAYS}-day clock.</li>
-        <li>The card grows paler as the drop comes closer.</li>
-        <li>In the last {COUNTDOWN_DAYS} days a rose bar on the card counts down.</li>
+        <li>
+          In the last {COUNTDOWN_DAYS} days the card grows paler, says when it fades, and a rose bar counts down.
+        </li>
         <li>A score of 1 can't drop further, and a topic never drops back to 0.</li>
       </ul>
 

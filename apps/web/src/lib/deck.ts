@@ -1,8 +1,8 @@
 /**
  * How a card looks, derived from its score. The deck darkens as you learn:
- * light grey for Not tested yet (0), pale for Shaky, deep indigo for Can explain. While a card goes unreviewed
- * it slowly pales toward the level below; the countdown bar appears only in
- * the last 3 days before a drop.
+ * light grey for Not tested yet (0), pale for Shaky, deep indigo for Can explain. A card keeps its
+ * level's colour until the last 3 days before a drop; then it pales toward the
+ * level below, alongside the "fades in" line and the countdown bar.
  */
 import { UNTESTED_LEVEL, type Importance, type ReviewEventView, type TopicRef, type TopicView } from "@prepup/contracts";
 // The link rules are the core's; this file only asks it. The import is pure functions, no server code.
@@ -50,9 +50,12 @@ export interface CardLook {
 export function cardLook(t: Pick<TopicView, "score" | "daysUntilDrop" | "fadingSoon">): CardLook {
   const base = t.score === 0 ? UNTESTED_COLOR : RAMP[t.score - 1]!;
   let background: string = base;
-  if (t.score >= 2 && t.daysUntilDrop !== null) {
-    const elapsed = Math.min(Math.max(FADE_DAYS - t.daysUntilDrop, 0), FADE_DAYS);
-    background = mix(base, RAMP[t.score - 2]!, (elapsed / FADE_DAYS) * 0.8);
+  // Colour shows the level. Only in the countdown window does it start to pale
+  // toward the level below (1/3, 2/3, then all of the 80% blend), so every card
+  // at a level looks the same until it is about to drop.
+  if (t.score >= 2 && t.fadingSoon && t.daysUntilDrop !== null) {
+    const step = COUNTDOWN_DAYS + 1 - Math.min(Math.max(t.daysUntilDrop, 1), COUNTDOWN_DAYS);
+    background = mix(base, RAMP[t.score - 2]!, (step / COUNTDOWN_DAYS) * 0.8);
   }
   const lightText = prefersLightText(background);
   return {
