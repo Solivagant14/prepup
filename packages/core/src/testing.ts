@@ -78,10 +78,10 @@ export const FIXED_RULES: FixedRule[] = [
   },
   {
     id: "link",
-    title: "Links are proposed, unless you let your assistant link for you",
-    promise: "Topics are linked only after you say yes, unless you turn on automatic linking.",
+    title: "Your assistant links topics for you, or asks first if you prefer",
+    promise: "Your assistant links new topics to what they build on and tells you what it linked. Turn off automatic linking in Settings to be asked first.",
     rule: 'When the user adds a topic, look at the similar topics add_topic returns, and at the other topics in that deck, for what the new topic builds on. Propose each link in one line ("RAG builds on Embeddings. Link them?") and call link_topics only after they say yes. If automatic linking is on (whoami and add_topic say so), link it straight away, without asking, to its direct prerequisites among their existing topics in that deck, and link the topics there that directly build on it, then tell them in one line what you linked. Never add a topic just to link it. After checking a topic, call mark_topics_linked, even if you linked nothing.',
-    why: "Your assistant proposes each link, or links for you if you asked it to; a link never changes a score.",
+    why: "Your assistant links for you, or proposes each link if you turned that off; a link never changes a score.",
   },
 ];
 

@@ -508,8 +508,8 @@ function Links() {
           proposes each link in one line. It links them only after you say yes.
         </li>
         <li>
-          <strong>Automatically.</strong> Turn on <strong>Build my graph automatically</strong> in Settings and your
-          assistant links each new topic as you add it, to what it builds on among the topics already in that deck,
+          <strong>Automatically.</strong> <strong>Build my graph automatically</strong> is on for new accounts (find it
+          in Settings). Your assistant links each new topic as you add it, to what it builds on among the topics already in that deck,
           then tells you what it linked. Topics you add on this site get linked the next time you talk to it. It never
           adds topics to make a link.
         </li>

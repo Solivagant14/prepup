@@ -526,6 +526,8 @@ describe("topic links over MCP", () => {
   const data = (text: string) => JSON.parse(text.slice(text.indexOf("\n\n") + 2));
 
   it("returns similar topics on capture and links only when asked to", async () => {
+    // With automatic linking off, the assistant proposes links instead of making them.
+    await app.request("/api/settings", as(USER, { method: "PUT", body: JSON.stringify({ autoLink: false }) }));
     await call(USER, "add_topic", { term: "Embeddings" });
     await call(USER, "add_topic", { term: "Vector databases" });
     const added = await call(USER, "add_topic", { term: "Embedding models" });
@@ -658,7 +660,7 @@ describe("topic links over MCP", () => {
       annotations?: { readOnlyHint?: boolean };
     }>;
     const tool = (name: string) => tools.find((t) => t.name === name)!;
-    expect(tool("link_topics").description).toMatch(/Only call after the user has said yes to that link, unless they turned on automatic linking/);
+    expect(tool("link_topics").description).toMatch(/Only call after the user has said yes to that link, unless automatic linking is on/);
     expect(tool("unlink_topics").description).toMatch(/Only call after the user has confirmed/);
     expect(tool("add_topic").description).toMatch(/links nothing itself/);
     expect(tool("link_topics").inputSchema.required).toEqual(["term", "buildsOnTerm"]);
@@ -939,8 +941,11 @@ describe("automatic linking", () => {
   const setAutoLink = (user: string, autoLink: boolean) =>
     app.request("/api/settings", as(user, { method: "PUT", body: JSON.stringify({ autoLink }) }));
 
-  it("is off by default: add_topic asks the assistant to propose links", async () => {
-    expect(await (await app.request("/api/settings", as(USER))).json()).toMatchObject({ autoLink: false });
+  it("is on by default; turned off, add_topic asks the assistant to propose links", async () => {
+    expect(await (await app.request("/api/settings", as(USER))).json()).toMatchObject({ autoLink: true });
+    expect(await (await setAutoLink(USER, false)).json()).toMatchObject({ autoLink: false });
+    // One person's choice doesn't touch anyone else's.
+    expect(await (await app.request("/api/settings", as(OTHER))).json()).toMatchObject({ autoLink: true });
     await call(USER, "add_topic", { term: "Vector databases" });
     const added = await call(USER, "add_topic", { term: "Vector search" });
     expect(added.text).toContain("ask the user before linking");
@@ -951,7 +956,6 @@ describe("automatic linking", () => {
   it("when on, hands the assistant the whole deck to link from, and tracks what still needs linking", async () => {
     const saved = await setAutoLink(USER, true);
     expect(await saved.json()).toMatchObject({ autoLink: true, preset: "interviewer" });
-    expect(await (await app.request("/api/settings", as(OTHER))).json()).toMatchObject({ autoLink: false });
 
     const first = await call(USER, "add_topic", { term: "Arrays" });
     expect(first.text).toContain("nothing to link yet");
@@ -980,6 +984,7 @@ describe("automatic linking", () => {
   });
 
   it("offers a Build my graph prompt that asks first unless automatic linking is on", async () => {
+    await setAutoLink(USER, false);
     const ask = await mcp(USER, "prompts/get", { name: "build_graph", arguments: { deck: "DSA" } });
     expect(ask.result.messages[0].content.text).toMatch(/my deck "DSA".*link them only after I say yes/s);
     await setAutoLink(USER, true);

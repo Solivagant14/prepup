@@ -184,7 +184,7 @@ export class InMemoryRepository implements PrepUpRepository {
   }
 
   async getAutoLink(userId: string) {
-    return this.autoLinks.get(userId) ?? false;
+    return this.autoLinks.get(userId) ?? true;
   }
 
   async saveAutoLink(userId: string, autoLink: boolean) {

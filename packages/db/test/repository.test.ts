@@ -418,6 +418,42 @@ describe("user settings", () => {
     expect(await db.select().from(schema.userSettings)).toHaveLength(0);
   });
 
+  it("turns automatic linking on for new accounts, and keeps it on after saving a testing style", async () => {
+    const fresh = await service.resolveActor(randomUUID());
+    expect((await service.getSettings(fresh)).autoLink).toBe(true);
+    await service.updateSettings(fresh, { testingStyle: "Quiz me fast." });
+    expect((await service.getSettings(fresh)).autoLink).toBe(true);
+    await service.updateSettings(fresh, { autoLink: false });
+    expect((await service.getSettings(fresh)).autoLink).toBe(false);
+  });
+
+  it("migration 0008 keeps automatic linking off for accounts that existed before it", async () => {
+    // A database migrated only up to 0007, where automatic linking was off by default.
+    const before = mkdtempSync(`${tmpdir()}/prepup-mig-`);
+    mkdirSync(`${before}/meta`);
+    const journal = JSON.parse(readFileSync(`${migrationsFolder}/meta/_journal.json`, "utf8"));
+    journal.entries = journal.entries.filter((e: { idx: number }) => e.idx <= 7);
+    writeFileSync(`${before}/meta/_journal.json`, JSON.stringify(journal));
+    for (const e of journal.entries as { tag: string }[]) copyFileSync(`${migrationsFolder}/${e.tag}.sql`, `${before}/${e.tag}.sql`);
+
+    const pg = drizzle(new PGlite(), { schema });
+    await migrate(pg, { migrationsFolder: before });
+    const oldDb = pg as unknown as Db;
+    const svc = new PrepUpService(new PostgresRepository(oldDb), () => now);
+    const neverChose = await svc.resolveActor(randomUUID());
+    const savedStyle = await svc.resolveActor(randomUUID());
+    await svc.updateSettings(savedStyle, { testingStyle: "Quiz me fast." }); // row made while the default was off
+    const turnedOn = await svc.resolveActor(randomUUID());
+    await svc.updateSettings(turnedOn, { autoLink: true });
+
+    await migrate(pg, { migrationsFolder });
+    expect((await svc.getSettings(neverChose)).autoLink).toBe(false);
+    expect((await svc.getSettings(savedStyle)).autoLink).toBe(false);
+    expect((await svc.getSettings(turnedOn)).autoLink).toBe(true);
+    // Someone who signs up after the migration gets the new default.
+    expect((await svc.getSettings(await svc.resolveActor(randomUUID()))).autoLink).toBe(true);
+  });
+
   it("refuses an over-long style in the database too", async () => {
     await expect(
       db.insert(schema.userSettings).values({ userId: randomUUID(), testingStyle: "x".repeat(1501) }),
