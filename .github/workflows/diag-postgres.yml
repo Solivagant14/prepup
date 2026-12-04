@@ -1,0 +1,70 @@
+name: Diagnose postgres v4 (one-off)
+
+# Runs only on the diag/postgres-v4 branch. Read-only queries against STAGING,
+# through Supabase's session (5432) and transaction (6543) poolers, with the
+# postgres driver at 3.4.9, 4.1.1 and 4.2.0. Results are committed back to the branch.
+
+on:
+  push:
+    branches: [diag/postgres-v4]
+    paths: [diag/run.mjs, .github/workflows/diag-postgres.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+      PROD_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refuse anything but staging
+        run: |
+          [ -n "$STAGING_DATABASE_URL" ] || { echo "::error::STAGING_DATABASE_URL is not set."; exit 1; }
+          ref() { echo "$1" | sed -E 's#^[a-z]+://[^.]+\.([^:@]+)[:@].*#\1#'; }
+          if [ -n "$PROD_DATABASE_URL" ] && [ "$(ref "$STAGING_DATABASE_URL")" = "$(ref "$PROD_DATABASE_URL")" ]; then
+            echo "::error::STAGING_DATABASE_URL points at production. Refusing."; exit 1
+          fi
+          echo "$STAGING_DATABASE_URL" | grep -q ':5432/' || { echo "::error::Expected the session pooler URL (port 5432)."; exit 1; }
+
+      - name: Install each driver version
+        run: |
+          for v in 3.4.9 4.1.1 4.2.0; do
+            mkdir -p d/$v && cp diag/run.mjs d/$v/
+            (cd d/$v && npm init -y >/dev/null && npm i --silent --no-audit --no-fund postgres@$v drizzle-orm@0.45.4)
+          done
+
+      - name: Run
+        run: |
+          SESSION="$STAGING_DATABASE_URL"
+          TX=$(echo "$STAGING_DATABASE_URL" | sed -E 's#:5432/#:6543/#')
+          {
+            echo "Node $(node -v). sslmode in URL: $(echo "$SESSION" | grep -q sslmode && echo yes || echo no)"
+            echo
+            for v in 3.4.9 4.1.1 4.2.0; do
+              node d/$v/run.mjs "$SESSION" "v$v session (5432)" default
+              node d/$v/run.mjs "$TX" "v$v transaction (6543)" default
+            done
+            for v in 4.1.1 4.2.0; do
+              node d/$v/run.mjs "$TX" "v$v transaction onread=false" onread-off
+            done
+            echo; echo "== Wire trace, v3.4.9, transaction pooler =="
+            node d/3.4.9/run.mjs "$TX" "v3.4.9 transaction TRACE" trace
+            echo; echo "== Wire trace, v4.1.1, transaction pooler =="
+            node d/4.1.1/run.mjs "$TX" "v4.1.1 transaction TRACE" trace
+          } 2>&1 | tee diag/results.txt
+
+      - name: Save the results to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add diag/results.txt
+          git commit -m "Diagnostic results"
+          git push
