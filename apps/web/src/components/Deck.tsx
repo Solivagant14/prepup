@@ -6,10 +6,8 @@ import type { Api } from "../lib/api.js";
 import {
   ALL_DECKS,
   inDeck,
-  linkPairs,
   shownIn,
   startSteps,
-  studyOrder,
   summarize,
   TABS,
   type DeckChoice,
@@ -159,8 +157,6 @@ export function Deck({ api }: { api: Api }) {
     fading_week: summary.fadingWeek,
     confident: summary.confident,
   };
-  const linkCount = linkPairs(all).length;
-  const order = linkCount > 0 ? studyOrder(all) : [];
   const open: TopicView | undefined = everything.find((t) => t.id === openId);
   const steps = topics.isSuccess && !hideStart ? startSteps(everything) : null;
   const empty = topics.isSuccess && all.length === 0;
@@ -280,28 +276,7 @@ export function Deck({ api }: { api: Api }) {
         ) : topics.isError ? (
           <p className="error">{(topics.error as Error).message}</p>
         ) : view === "graph" ? (
-          <>
-            <GraphBoard topics={all} onOpen={setOpenId} />
-            {order.length > 0 && (
-              <section className="study-order" aria-labelledby="study-title">
-                <h2 id="study-title">Where to start</h2>
-                <p className="note">The order to learn {deckName ? `“${deckName}”` : "these topics"} in: each topic comes after what it builds on.</p>
-                <ol>
-                  {order.map((t) => (
-                    <li key={t.id}>
-                      <button type="button" className="link-btn" onClick={() => setOpenId(t.id)}>
-                        {t.term}
-                      </button>
-                      <span className="small">
-                        {t.level}
-                        {showDeckOnCards ? ` · ${t.deck.name}` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
-          </>
+          <GraphBoard topics={all} onOpen={setOpenId} />
         ) : shown.length === 0 ? (
           <p className="empty">Nothing here right now.</p>
         ) : (

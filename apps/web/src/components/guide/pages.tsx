@@ -533,10 +533,6 @@ function Links() {
         from a topic to what builds on it, so each path reads left to right. Topics with no links sit in a group
         underneath. Tap any topic to open its card.
       </p>
-      <p>
-        Under the board, <strong>Where to start</strong> lists the deck in the order to learn it: each topic after what
-        it builds on, weaker and more important topics first.
-      </p>
     </>
   );
 }

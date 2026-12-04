@@ -191,13 +191,6 @@ export function daysAgo(iso: string, now = Date.now()): string {
 export const testPrompt = (term: string) =>
   `Use PrepUp to test me on "${term}", then suggest a score for me to confirm.`;
 
-/**
- * The order to learn a deck in, from its links: a topic comes after
- * everything it builds on. Otherwise the deck's own order holds (most urgent
- * first), so weak and important topics come early. Pure: no assistant needed.
- */
-export const studyOrder = (topics: TopicView[]): TopicView[] => prerequisitesFirst(topics, linkPairs(topics));
-
 export const IMPORTANCES: Importance[] = ["high", "medium", "low"];
 
 /** Says who wrote the current explanation, so one an assistant drafted is never mistaken for your own typing. */
