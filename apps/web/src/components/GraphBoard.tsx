@@ -237,6 +237,10 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
           Fit
         </button>
       </div>
+      <p className="board-hint" aria-hidden="true">
+        <span className="hint-long">Drag to move · Ctrl + scroll or pinch to zoom · Tap a topic to open it</span>
+        <span className="hint-short">Drag · pinch to zoom · tap to open</span>
+      </p>
     </div>
   );
 }

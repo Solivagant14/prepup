@@ -7,7 +7,6 @@ import {
   ALL_DECKS,
   inDeck,
   linkPairs,
-  linkPrompt,
   shownIn,
   startSteps,
   studyOrder,
@@ -161,19 +160,7 @@ export function Deck({ api }: { api: Api }) {
     confident: summary.confident,
   };
   const linkCount = linkPairs(all).length;
-  const unchecked = all.filter((t) => t.needsLinks).length;
   const order = linkCount > 0 ? studyOrder(all) : [];
-  const copyLinkPrompt = async () => {
-    if (all.length < 2) {
-      return say({ text: `Add at least two topics to ${deckName ? `"${deckName}"` : "a deck"} to link them.` });
-    }
-    try {
-      await navigator.clipboard.writeText(linkPrompt(deckName));
-      say({ text: "Copied. Paste it into a chat with your assistant." });
-    } catch {
-      say({ text: `Couldn't copy. Ask your assistant: ${linkPrompt(deckName)}`, error: true });
-    }
-  };
   const open: TopicView | undefined = everything.find((t) => t.id === openId);
   const steps = topics.isSuccess && !hideStart ? startSteps(everything) : null;
   const empty = topics.isSuccess && all.length === 0;
@@ -284,25 +271,7 @@ export function Deck({ api }: { api: Api }) {
                   ))}
                 </div>
               </div>
-              <p className="tab-hint">{TABS.find((t) => t.id === tab)!.hint}</p>
         </>
-      )}
-      {view === "graph" && (
-        <div className="graph-head">
-          <p className="tab-hint view-hint">
-            {linkCount === 0
-              ? "No links yet. Press Link topics and paste the request into a chat with your assistant, or open a card and add what it builds on."
-              : "Arrows run from a topic to what builds on it, so each path reads left to right."}{" "}
-            Drag to move, pinch or Ctrl + scroll to zoom, tap a topic to open it.
-            {unchecked > 0 && all.length > 1 && (
-              <> {unchecked === 1 ? "1 topic hasn't" : `${unchecked} topics haven't`} been checked for links yet.</>
-            )}
-          </p>
-          {/* In every deck, and in All decks: with fewer than two topics it says what's missing instead of copying. */}
-          <button type="button" className="btn primary" onClick={() => void copyLinkPrompt()}>
-            Link topics
-          </button>
-        </div>
       )}
 
       <div id="deck-view" role="tabpanel" aria-labelledby={`view-${view}`}>

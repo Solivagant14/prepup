@@ -10,7 +10,6 @@ import {
   explanationNote,
   freshnessText,
   inDeck,
-  linkPrompt,
   matches,
   mix,
   prefersLightText,
@@ -217,12 +216,6 @@ describe("decks", () => {
 });
 
 describe("linking the whole deck", () => {
-  it("copies a request that names the deck, adds nothing, and asks for a study plan", () => {
-    expect(linkPrompt("DSA")).toMatch(/^Build my PrepUp learning graph for the "DSA" deck\./);
-    expect(linkPrompt()).toContain("one deck at a time");
-    expect(linkPrompt("DSA")).toMatch(/Add no topics.*ask me before linking unless automatic linking is on.*study plan/s);
-  });
-
   it("orders the deck so each topic comes after what it builds on, and otherwise keeps the deck's order", () => {
     const ref = (t: TopicView) => ({ id: t.id, term: t.term });
     const arrays = topic({ id: "a", term: "Arrays" });

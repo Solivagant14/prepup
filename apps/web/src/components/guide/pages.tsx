@@ -514,9 +514,8 @@ function Links() {
           adds topics to make a link.
         </li>
         <li>
-          <strong>All at once.</strong> Say <Say>{PHRASES.buildGraph}</Say>, or press <strong>Link topics</strong> in the
-          Graph view and paste what it copies into a chat. Your assistant links the whole deck in learning order and
-          ends with a study plan. It asks first, unless automatic linking is on.
+          <strong>All at once.</strong> Say <Say>{PHRASES.buildGraph}</Say> in a chat with your assistant. It links
+          the whole deck in learning order and ends with a study plan. It asks first, unless automatic linking is on.
         </li>
         <li>
           <strong>On a card.</strong> Open the card and choose <strong>Add prerequisite</strong>. Remove a link with
