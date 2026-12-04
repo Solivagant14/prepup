@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { pgTable, uuid, boolean } from "drizzle-orm/pg-core";
 import { count, eq, sql } from "drizzle-orm";
 
-const [, , rawUrl, label, mode] = process.argv; // mode: default | onread-off | trace
+const [, , rawUrl, label, mode] = process.argv; // mode: default | onread-off | trace | pipeline1 | pipeline1-trace
 const workspaces = pgTable("workspaces", { id: uuid("id"), personal: boolean("personal") });
 const topics = pgTable("topics", { id: uuid("id") });
 const out = (s) => process.stdout.write(s + "\n");
@@ -67,16 +67,21 @@ const tests = {
 for (const [name, fn] of Object.entries(tests)) {
   const u = new URL(rawUrl);
   let proxy = null;
-  if (mode === "trace") { proxy = await tracingProxy({ host: u.hostname, port: Number(u.port) }); u.hostname = "127.0.0.1"; u.port = String(proxy.port); }
+  if (mode.endsWith("trace")) { proxy = await tracingProxy({ host: u.hostname, port: Number(u.port) }); u.hostname = "127.0.0.1"; u.port = String(proxy.port); }
   const opts = { prepare: false, max: 1, connect_timeout: 10, idle_timeout: 1 };
   if (mode === "onread-off") opts.onread = false;
+  if (mode.startsWith("pipeline1")) opts.max_pipeline = 1;
   const client = postgres(u.toString(), opts);
   const db = drizzle(client);
-  const t = Date.now();
+  // First call opens the connection (cold); then 5 more on the same connection (warm).
+  const timed = async () => { const t = Date.now(); await Promise.race([fn(db), new Promise((_, r) => setTimeout(() => r(new Error("HANG (no answer in 12s)")), 12000))]); return Date.now() - t; };
   let result;
   try {
-    await Promise.race([fn(db), new Promise((_, r) => setTimeout(() => r(new Error("HANG (no answer in 12s)")), 12000))]);
-    result = `ok ${Date.now() - t}ms`;
+    const cold = await timed();
+    const warm = [];
+    if (!mode.endsWith("trace")) for (let i = 0; i < 5; i++) warm.push(await timed());
+    warm.sort((a, b) => a - b);
+    result = `ok  cold ${String(cold).padStart(5)}ms` + (warm.length ? `  warm median ${String(warm[2]).padStart(4)}ms` : "");
   } catch (e) { result = `FAIL ${e.message}`; }
   out(`${label.padEnd(30)} ${name.padEnd(16)} ${result}`);
   if (proxy) { out(proxy.lines.map((l) => "    " + l).join("\n")); }

@@ -46,19 +46,16 @@ jobs:
           SESSION="$STAGING_DATABASE_URL"
           TX=$(echo "$STAGING_DATABASE_URL" | sed -E 's#:5432/#:6543/#')
           {
-            echo "Node $(node -v). sslmode in URL: $(echo "$SESSION" | grep -q sslmode && echo yes || echo no)"
+            echo "Node $(node -v). Transaction pooler (6543), like the live app. Each line: one fresh connection (cold), then 5 calls on it (warm)."
             echo
-            for v in 3.4.9 4.1.1 4.2.0; do
-              node d/$v/run.mjs "$SESSION" "v$v session (5432)" default
-              node d/$v/run.mjs "$TX" "v$v transaction (6543)" default
+            for round in 1 2; do
+              echo "-- round $round --"
+              node d/3.4.9/run.mjs "$TX" "v3.4.9 (today's fix)" default
+              node d/4.1.1/run.mjs "$TX" "v4.1.1 max_pipeline=1" pipeline1
+              node d/4.2.0/run.mjs "$TX" "v4.2.0 max_pipeline=1" pipeline1
             done
-            for v in 4.1.1 4.2.0; do
-              node d/$v/run.mjs "$TX" "v$v transaction onread=false" onread-off
-            done
-            echo; echo "== Wire trace, v3.4.9, transaction pooler =="
-            node d/3.4.9/run.mjs "$TX" "v3.4.9 transaction TRACE" trace
-            echo; echo "== Wire trace, v4.1.1, transaction pooler =="
-            node d/4.1.1/run.mjs "$TX" "v4.1.1 transaction TRACE" trace
+            echo; echo "== Wire trace, v4.2.0 max_pipeline=1 =="
+            node d/4.2.0/run.mjs "$TX" "v4.2.0 max_pipeline=1 TRACE" pipeline1-trace
           } 2>&1 | tee diag/results.txt
 
       - name: Save the results to this branch
