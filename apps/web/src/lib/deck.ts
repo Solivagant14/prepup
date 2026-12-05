@@ -179,6 +179,12 @@ export function summarize(topics: TopicView[]): Summary {
   };
 }
 
+/** The fill for a score anywhere outside a card (a score button, a history square, a link chip): its level's colour and the ink that reads on it. */
+export function levelFill(score: number): { background: string; color: string } {
+  const background = score === 0 ? UNTESTED_COLOR : RAMP[Math.min(Math.max(score, 1), 5) - 1]!;
+  return { background, color: prefersLightText(background) ? "#FFFFFF" : "#18181B" };
+}
+
 /**
  * The two ends of the ramp vanish on the dark progress panel (a near-white
  * and a near-navy), so there they take a stand-in of the same meaning.

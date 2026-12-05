@@ -5,7 +5,7 @@
  */
 import type { DeckView, Importance, TopicRef, TopicView } from "@prepup/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type MouseEvent, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type SyntheticEvent } from "react";
 import type { Api } from "../lib/api.js";
 import {
   cardLook,
@@ -14,6 +14,7 @@ import {
   explanationNote,
   freshnessText,
   IMPORTANCES,
+  levelFill,
   prerequisiteOptions,
   testPrompt,
 } from "../lib/deck.js";
@@ -187,12 +188,19 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
     ) : null;
   const found = adding ? prerequisiteOptions(topic, topics, query) : null;
 
+  /** A linked topic's score, from the deck this card is in. */
+  const scoreOf = (id: string): number | null => topics.find((t) => t.id === id)?.score ?? null;
+  const chipFill = (id: string): CSSProperties | undefined => {
+    const s = scoreOf(id);
+    return s === null ? undefined : levelFill(s);
+  };
   const chips = (refs: TopicRef[], pairFor: (other: TopicRef) => LinkPair) => (
     <ul className="chips">
       {refs.map((other) => (
-        <li key={other.id} className="chip">
+        <li key={other.id} className="chip" style={chipFill(other.id)}>
           <button type="button" className="chip-open" onClick={() => attempt(() => onOpenTopic(other.id))} aria-label={`Open ${other.term}`}>
             {other.term}
+            {scoreOf(other.id) !== null && <span className="chip-score num"> {scoreOf(other.id)}/5</span>}
           </button>
           <button
             type="button"
@@ -263,13 +271,13 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
     >
       <header className="sheet-top">
         <div className="sheet-top-text">
-          <span className="sheet-level">
-            <span className="swatch" style={{ background: look.background }} />
-            {topic.level}
-          </span>
+          <span className="sheet-deck">{topic.deck.name}</span>
           <h2 id="sheet-title" className="sheet-title">
             {topic.term}
           </h2>
+          <span className="level-chip" style={{ background: look.background, color: look.ink }}>
+            {topic.level} · {topic.score}/5
+          </span>
           {topic.sourceUrl && (
             <a className="source-link" href={topic.sourceUrl} target="_blank" rel="noreferrer noopener">
               {topic.sourceUrl}
@@ -311,7 +319,7 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
       </header>
 
       <div className="sheet-scroll">
-        <div className="fresh">
+        <div className={`fresh${look.countdown !== null ? " fading" : ""}`}>
           <div className="fresh-row">
             <span className="fresh-title">
               {fresh ?? (topic.score === 0 ? "Not fading: not tested yet" : "Not fading: it can't drop below 1")}
@@ -326,6 +334,7 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
           <span className="small">Only a test with your assistant resets the 14-day clock. The countdown starts 3 days before a drop.</span>
         </div>
 
+        <div className="sheet-pair sheet-meta">
         {decks.length > 1 && (
           <div className="field">
             <label className="field-label" htmlFor="deck-select">
@@ -381,9 +390,24 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
               </button>
             ))}
           </div>
+          {/* On a phone, where the card is narrow, importance is a select. */}
+          <select
+            className="importance-select"
+            aria-labelledby="imp-label"
+            value={topic.importance}
+            disabled={update.isPending}
+            onChange={(e) => update.mutate({ importance: e.target.value as Importance })}
+          >
+            {IMPORTANCES.map((i) => (
+              <option key={i} value={i}>
+                {i[0]!.toUpperCase() + i.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
         </div>
 
-        <div className="field">
+        <div className="field sheet-score">
           <div className="fresh-row">
             <span className="field-label" id="score-label">
               Confidence
@@ -398,7 +422,8 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
                 role="radio"
                 aria-checked={topic.score === n}
                 aria-label={`Set score to ${n}`}
-                className={`${(n === 0 ? topic.score === 0 : n <= topic.score) ? "on" : ""}${n === 0 ? " zero" : ""}${n === 5 ? " five" : ""}`}
+                className={(n === 0 ? topic.score === 0 : n <= topic.score) ? "on" : undefined}
+                style={(n === 0 ? topic.score === 0 : n <= topic.score) ? levelFill(n) : undefined}
                 disabled={score.isPending}
                 onClick={() => topic.score !== n && score.mutate(n)}
               >
@@ -413,7 +438,7 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
           {edited && <span className="small">Saved as a manual edit · the fade clock keeps running</span>}
         </div>
 
-        <div className="field">
+        <div className="field sheet-explain">
           <div className="fresh-row">
             <label className="field-label" htmlFor="explanation">
               Your explanation
@@ -456,6 +481,7 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
           )}
         </div>
 
+        <div className="sheet-pair sheet-links">
         <div className="field">
           <div className="fresh-row">
             <span className="field-label" id="builds-on-label">
@@ -510,7 +536,7 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
             </div>
           ) : (
             <button type="button" className="btn add-link" onClick={() => setAdding(true)}>
-              + Add prerequisite
+              + Link
             </button>
           )}
           {undoNote("buildsOn")}
@@ -532,18 +558,24 @@ export function TopicDialog({ api, topic, topics, decks, onOpenTopic, onClose, o
             {undoNote("neededFor")}
           </div>
         )}
+        </div>
 
         {(history.data?.length ?? 0) > 0 && (
-          <div className="field">
+          <div className="field sheet-history">
             <span className="field-label">History</span>
             <ul className="history">
               {history.data!.slice(0, 5).map((e) => (
                 <li key={e.id}>
-                  <time dateTime={e.createdAt}>{daysAgo(e.createdAt)}</time>
-                  <span>
-                    {eventLabel(e)}
-                    {e.score !== null && ` · ${e.score}/5`}
-                    {e.feedback && <span className="muted"> · {e.feedback}</span>}
+                  <span className="history-score num" style={e.score !== null ? levelFill(e.score) : undefined} aria-hidden={e.score === null}>
+                    {e.score ?? "·"}
+                  </span>
+                  <span className="history-text">
+                    <span>
+                      <time dateTime={e.createdAt}>{daysAgo(e.createdAt)}</time>
+                      <span className="muted"> · {eventLabel(e)}</span>
+                      {e.score !== null && <span className="sr-only"> · {e.score}/5</span>}
+                    </span>
+                    {e.feedback && <span className="history-note">{e.feedback}</span>}
                   </span>
                 </li>
               ))}

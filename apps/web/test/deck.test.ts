@@ -11,6 +11,7 @@ import {
   freshnessText,
   inDeck,
   matches,
+  levelFill,
   mix,
   onHero,
   prefersLightText,
@@ -248,5 +249,14 @@ describe("the progress panel", () => {
   it("shortens only the untested level's name", () => {
     expect(shortLevel("Not tested yet")).toBe("Not tested");
     expect(shortLevel("Getting there")).toBe("Getting there");
+  });
+});
+
+describe("level fills", () => {
+  it("colours a score by its level, with ink that reads on it", () => {
+    expect(levelFill(0)).toEqual({ background: UNTESTED_COLOR, color: "#18181B" });
+    expect(levelFill(3)).toEqual({ background: RAMP[2], color: "#18181B" });
+    expect(levelFill(4)).toEqual({ background: RAMP[3], color: "#FFFFFF" });
+    expect(levelFill(5)).toEqual({ background: RAMP[4], color: "#FFFFFF" });
   });
 });
