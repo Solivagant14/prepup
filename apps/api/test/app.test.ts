@@ -93,6 +93,10 @@ describe("discovery and auth", () => {
     const html = await res.text();
     expect(html).toContain(`nonce="${nonce}"`);
     expect(html).not.toMatch(/ style="/);
+    // The only images: the tab icon from the same site, and the inline mark.
+    expect(csp).toContain("img-src 'self'");
+    expect(html).toContain('<link rel="icon" href="/favicon.svg"');
+    expect(html).toContain('class="brand"');
   });
 
   it("refuses dev auth in production", () => {
