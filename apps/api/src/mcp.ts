@@ -30,6 +30,7 @@ import {
   type PrepUpService,
 } from "@prepup/core";
 import { z } from "zod";
+import { appVersion } from "./version.js";
 
 /**
  * Every tool and prompt, described once. The server registers them from this
@@ -205,7 +206,7 @@ export async function testingStyleFor(service: PrepUpService, actor: Actor): Pro
  */
 export function createMcpServer(service: PrepUpService, actor: Actor, style: string = DEFAULT_TESTING_STYLE): McpServer {
   const server = new McpServer(
-    { name: "prepup", title: "PrepUp", version: "0.7.0" },
+    { name: "prepup", title: "PrepUp", version: appVersion() },
     { instructions: buildInstructions(style), capabilities: { tools: {}, prompts: {} } },
   );
 

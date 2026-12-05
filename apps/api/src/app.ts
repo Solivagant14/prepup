@@ -12,6 +12,7 @@ import type { Authenticator } from "./auth.js";
 import { consentCsp, consentPage } from "./consent.js";
 import { createMcpServer, describeConnector, testingStyleFor } from "./mcp.js";
 import { checkRateLimit, type RateLimitOptions } from "./rate-limit.js";
+import { appVersion } from "./version.js";
 
 export interface AppOptions {
   service: PrepUpService;
@@ -51,7 +52,7 @@ export function createApp(opts: AppOptions) {
   });
 
   // `commit` lets the Release workflow see when its version is live.
-  app.get("/health", (c) => c.json({ ok: true, commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null }));
+  app.get("/health", (c) => c.json({ ok: true, commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null, version: appVersion() }));
 
   // Public settings the web app needs before sign-in. The publishable key is
   // designed to be public; nothing secret is returned here.

@@ -56,7 +56,7 @@ Follow [sign-in.md](sign-in.md). It points Supabase at your Vercel URL, turns on
 
 ```bash
 curl https://<project>.vercel.app/health
-# {"ok":true}
+# {"ok":true,"commit":"…","version":"main-c8c9f08"}
 curl https://<project>.vercel.app/.well-known/oauth-protected-resource/mcp
 # "resource" should be https://<project>.vercel.app/mcp
 ```
