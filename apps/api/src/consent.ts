@@ -11,6 +11,10 @@ const SUPABASE_JS = "https://esm.sh/@supabase/supabase-js@2.117.3";
 
 const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
+/** PrepUp's mark, the same three-card stack as the app icon (apps/web/public/favicon.svg). */
+const BRAND_MARK =
+  '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1E1B4B"/><g transform="translate(3 1)" stroke="#1E1B4B" stroke-width="2.5" stroke-linejoin="round"><rect x="20" y="14" width="24" height="33" rx="4" fill="#C9CEFC" transform="rotate(-14 32 51) translate(-2 0)"/><rect x="20" y="14" width="24" height="33" rx="4" fill="#A5ACF8" transform="rotate(-5 32 51)"/><rect x="20" y="14" width="24" height="33" rx="4" fill="#6C63F2" transform="rotate(8 32 51) translate(2 0)"/></g></svg>';
+
 /** Official brand marks for the sign-in buttons. */
 export const PROVIDER_UI: Record<OAuthProvider, { label: string; icon: string }> = {
   google: {
@@ -38,30 +42,36 @@ export function consentPage(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Connect to PrepUp</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style nonce="${nonce}">
-  :root { color-scheme: light; --bg:#FAFAFA; --ink:#18181B; --muted:#71717A; --line:#E4E4E7; --btn:#18181B; --btnInk:#FFFFFF; }
+  :root { color-scheme: light; --bg:#F7F7FB; --ink:#18181B; --muted:#5F5E73; --line:#DCDBE8; --btn:#4F46E5; --btnInk:#FFFFFF; }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; padding:16px; }
   main { width:100%; max-width:380px; display:flex; flex-direction:column; gap:16px; }
-  h1 { margin:0; font-size:22px; font-weight:500; letter-spacing:-0.01em; }
+  h1 { margin:0; font-size:24px; font-weight:700; letter-spacing:-0.02em; }
+  .brand { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; }
+  .brand svg { width:28px; height:28px; }
   p { margin:0; color:var(--muted); }
   label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:500; }
-  input { height:44px; padding:0 12px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink); font:inherit; }
+  input { height:46px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:#FFFFFF; color:var(--ink); font:inherit; }
+  input:focus { outline:none; border-color:var(--btn); box-shadow:0 0 0 3px rgba(79,70,229,0.15); }
+  form { display:flex; flex-direction:column; gap:14px; }
   .row { display:flex; gap:8px; }
   .stack { display:flex; flex-direction:column; gap:10px; }
-  button { flex:1; height:44px; border-radius:8px; border:1px solid var(--btn); background:var(--btn); color:var(--btnInk); font:inherit; font-weight:500; cursor:pointer; }
+  button { flex:1; height:46px; border-radius:10px; border:1px solid var(--btn); background:var(--btn); color:var(--btnInk); font:inherit; font-weight:600; cursor:pointer; }
   button.secondary { background:transparent; color:var(--ink); border-color:var(--line); }
   [hidden] { display:none !important; }
   #error { color:#BE4C6A; }
   .spaced { margin-top:16px; }
-  .social { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#FFFFFF; color:var(--ink); border-color:var(--line); }
-  .social:hover { border-color:#A1A1AA; }
+  .social { flex:none; display:flex; align-items:center; justify-content:center; gap:10px; width:100%; background:#FFFFFF; color:var(--ink); border-color:var(--line); }
+  .social:hover { border-color:var(--btn); }
   .divider { display:flex; align-items:center; gap:12px; color:var(--muted); font-size:13px; }
   .divider::before, .divider::after { content:""; flex:1; height:1px; background:var(--line); }
 </style>
 </head>
 <body>
 <main>
+  <div class="brand">${BRAND_MARK}PrepUp</div>
   <h1>Connect to PrepUp</h1>
   <p id="status">Loading…</p>
   <div id="social" class="stack" hidden>
@@ -160,6 +170,8 @@ export function consentCsp(supabaseUrl: string, nonce: string): string {
     "default-src 'none'",
     `script-src 'nonce-${nonce}' https://esm.sh`,
     `style-src 'nonce-${nonce}'`,
+    // The tab icon, from the same site.
+    "img-src 'self'",
     `connect-src ${supabaseUrl} https://esm.sh`,
     "base-uri 'none'",
     "form-action 'none'",
