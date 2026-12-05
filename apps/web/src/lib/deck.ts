@@ -179,6 +179,16 @@ export function summarize(topics: TopicView[]): Summary {
   };
 }
 
+/**
+ * The two ends of the ramp vanish on the dark progress panel (a near-white
+ * and a near-navy), so there they take a stand-in of the same meaning.
+ */
+const ON_HERO: Record<string, string> = { [UNTESTED_COLOR]: "#6E6C8E", [RAMP[4]]: "#8B85F0" };
+export const onHero = (color: string): string => ON_HERO[color] ?? color;
+
+/** "Not tested yet" is the level's name; where space is short it reads "Not tested". */
+export const shortLevel = (name: string): string => (name === UNTESTED_LEVEL ? "Not tested" : name);
+
 export function freshnessText(t: Pick<TopicView, "score" | "daysUntilDrop" | "fadingSoon">): string | null {
   if (t.daysUntilDrop === null) return null;
   const n = t.daysUntilDrop;
@@ -232,6 +242,6 @@ export function startSteps(topics: Pick<TopicView, "lastTestedAt">[]): { id: Sta
 export function cardFlags(t: Pick<TopicView, "importance" | "fadingSoon" | "daysUntilDrop">): { importance: string | null; fade: string | null } {
   return {
     importance: t.importance === "medium" ? null : t.importance === "high" ? "High importance" : "Low importance",
-    fade: t.fadingSoon && t.daysUntilDrop !== null ? `fades in ${t.daysUntilDrop}d` : null,
+    fade: t.fadingSoon && t.daysUntilDrop !== null ? `Fades in ${t.daysUntilDrop} ${t.daysUntilDrop === 1 ? "day" : "days"}` : null,
   };
 }
