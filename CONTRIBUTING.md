@@ -8,7 +8,7 @@ Thanks for wanting to help. Bug reports, ideas, documentation fixes and code are
 
 ## Set up
 
-You need Node 22 or newer. pnpm comes with it through `corepack`.
+You need Node 26 or newer. pnpm comes with it through `corepack`.
 
 ```bash
 git clone https://github.com/Solivagant14/prepup.git

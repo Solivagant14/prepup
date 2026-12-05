@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: steps.ready.outputs.run == 'true'
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
         if: steps.ready.outputs.run == 'true'
