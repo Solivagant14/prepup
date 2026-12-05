@@ -12,13 +12,16 @@ import {
   inDeck,
   matches,
   mix,
+  onHero,
   prefersLightText,
   prerequisiteOptions,
   RAMP,
+  shortLevel,
   shownIn,
   startSteps,
   summarize,
   TABS,
+  UNTESTED_COLOR,
 } from "../src/lib/deck.js";
 
 const topic = (over: Partial<TopicView>): TopicView => ({
@@ -201,7 +204,8 @@ describe("what a card says", () => {
   });
 
   it("flags a card in its last days before a drop", () => {
-    expect(cardFlags(topic({ score: 3, fadingSoon: true, daysUntilDrop: 2 })).fade).toBe("fades in 2d");
+    expect(cardFlags(topic({ score: 3, fadingSoon: true, daysUntilDrop: 2 })).fade).toBe("Fades in 2 days");
+    expect(cardFlags(topic({ score: 3, fadingSoon: true, daysUntilDrop: 1 })).fade).toBe("Fades in 1 day");
     expect(cardFlags(topic({ score: 3, fadingSoon: false, daysUntilDrop: 9 })).fade).toBeNull();
   });
 });
@@ -231,5 +235,18 @@ describe("deck colours", () => {
     expect(deckShade([topic({ score: 1 }), topic({ score: 2 })])).toBe(RAMP[1]);
     expect(deckLevel([])).toBe("empty");
     expect(deckLevel([topic({ score: 3 })])).toBe("mostly Getting there");
+  });
+});
+
+describe("the progress panel", () => {
+  it("swaps the two ramp ends that vanish on the dark panel, and keeps the rest", () => {
+    expect(onHero(UNTESTED_COLOR)).toBe("#6E6C8E");
+    expect(onHero(RAMP[4])).toBe("#8B85F0");
+    expect(onHero(RAMP[2])).toBe(RAMP[2]);
+  });
+
+  it("shortens only the untested level's name", () => {
+    expect(shortLevel("Not tested yet")).toBe("Not tested");
+    expect(shortLevel("Getting there")).toBe("Getting there");
   });
 });

@@ -35,6 +35,7 @@ export function Shell({
       <header className="appbar">
         <div className="appbar-in">
           <Link to={PATHS.deck} className="brand">
+            <BrandMark />
             PrepUp
           </Link>
           <nav className="appnav" aria-label="Sections">
@@ -66,6 +67,17 @@ export function Shell({
   );
 }
 
+/** The PrepUp mark: a deck stack, the same shape every deck has. */
+function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 /**
  * The frame for someone who isn't signed in, around the page anyone may
  * read: the guide.
@@ -85,6 +97,7 @@ export function PublicFrame({
       <header className="appbar">
         <div className="appbar-in">
           <Link to={PATHS.deck} className="brand">
+            <BrandMark />
             PrepUp
           </Link>
           <nav className="appnav" aria-label="Sections">

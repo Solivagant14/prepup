@@ -161,8 +161,15 @@ export function Deck({ api }: { api: Api }) {
   const steps = topics.isSuccess && !hideStart ? startSteps(everything) : null;
   const empty = topics.isSuccess && all.length === 0;
 
+  const pickTab = (next: Tab) => {
+    setTab(next);
+    show("cards");
+  };
+
   return (
-    <div className="page">
+    <div className="page deck-page">
+      {!empty && topics.isSuccess && <Tracker summary={summary} onPick={pickTab} />}
+
       {decksQuery.isSuccess && (
         <DeckBar
           api={api}
@@ -210,9 +217,7 @@ export function Deck({ api }: { api: Api }) {
           {add.isPending ? "Adding…" : "Add"}
         </button>
       </form>
-
       {steps && <GetStarted steps={steps} onHide={hide} />}
-
       {empty ? (
         !steps && (
           <p className="empty">
@@ -221,72 +226,66 @@ export function Deck({ api }: { api: Api }) {
         )
       ) : (
         <>
-          <Tracker summary={summary} />
-
-          <div className="views" role="tablist" aria-label="View">
-            {VIEWS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                role="tab"
-                id={`view-${v.id}`}
-                className="view-tab"
-                aria-selected={view === v.id}
-                aria-controls="deck-view"
-                onClick={() => show(v.id)}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-
-          {view === "cards" && (
-            <>
-              <div className="toolbar">
-                <div className="tabs" role="tablist" aria-label="Filter topics">
-                  {TABS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      role="tab"
-                      className="tab"
-                      aria-label={`${t.label}, ${counts[t.id]}`}
-                      aria-selected={tab === t.id}
-                      onClick={() => setTab(t.id)}
-                    >
-                      {t.short ? (
-                        <>
-                          <span className="tab-long">{t.label}</span>
-                          <span className="tab-short">{t.short}</span>
-                        </>
-                      ) : (
-                        t.label
-                      )}{" "}
-                      <span className="mono">{counts[t.id]}</span>
-                    </button>
-                  ))}
-                </div>
+          <div className={`deck-controls${view === "graph" ? " graph" : ""}`}>
+            {view === "cards" && (
+              <div className="tabs" role="tablist" aria-label="Filter topics">
+                {TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    className="tab"
+                    aria-label={`${t.label}, ${counts[t.id]}`}
+                    aria-selected={tab === t.id}
+                    onClick={() => setTab(t.id)}
+                  >
+                    {t.short ? (
+                      <>
+                        <span className="tab-long">{t.label}</span>
+                        <span className="tab-short">{t.short}</span>
+                      </>
+                    ) : (
+                      t.label
+                    )}
+                    <span className="count num">{counts[t.id]}</span>
+                  </button>
+                ))}
               </div>
-        </>
-      )}
-
-      <div id="deck-view" role="tabpanel" aria-labelledby={`view-${view}`}>
-        {topics.isLoading ? (
-          <p className="muted">Loading your deck…</p>
-        ) : topics.isError ? (
-          <p className="error">{(topics.error as Error).message}</p>
-        ) : view === "graph" ? (
-          <GraphBoard topics={all} onOpen={setOpenId} />
-        ) : shown.length === 0 ? (
-          <p className="empty">Nothing here right now.</p>
-        ) : (
-          <div className="grid">
-            {shown.map((t) => (
-              <TopicCard key={t.id} topic={t} showDeck={showDeckOnCards} onOpen={() => setOpenId(t.id)} />
-            ))}
+            )}
+            <div className="views" role="tablist" aria-label="View">
+              {VIEWS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="tab"
+                  id={`view-${v.id}`}
+                  className="view-tab"
+                  aria-selected={view === v.id}
+                  aria-controls="deck-view"
+                  onClick={() => show(v.id)}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
-      </div>
+          <div id="deck-view" role="tabpanel" aria-labelledby={`view-${view}`}>
+            {topics.isLoading ? (
+              <p className="muted">Loading your deck…</p>
+            ) : topics.isError ? (
+              <p className="error">{(topics.error as Error).message}</p>
+            ) : view === "graph" ? (
+              <GraphBoard topics={all} onOpen={setOpenId} />
+            ) : shown.length === 0 ? (
+              <p className="empty">Nothing here right now.</p>
+            ) : (
+              <div className="grid">
+                {shown.map((t) => (
+                  <TopicCard key={t.id} topic={t} showDeck={showDeckOnCards} onOpen={() => setOpenId(t.id)} />
+                ))}
+              </div>
+            )}
+          </div>
         </>
       )}
 
