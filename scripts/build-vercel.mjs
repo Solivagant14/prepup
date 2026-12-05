@@ -9,6 +9,7 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "tsup";
+import { lookupAppVersion } from "./app-version.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, ".vercel/output");
@@ -21,8 +22,12 @@ mkdirSync(fn, { recursive: true });
 execSync("pnpm --filter @prepup/web build", { cwd: root, stdio: "inherit" });
 cpSync(join(root, "apps/web/dist"), join(out, "static"), { recursive: true });
 
-// 2. The API, bundled with every dependency into a single file.
+// 2. The API, bundled with every dependency into a single file, with the
+//    version it reports baked in (scripts/app-version.mjs).
+const version = lookupAppVersion();
+console.log(`App version: ${version}`);
 await build({
+  define: { "process.env.APP_VERSION": JSON.stringify(version) },
   entry: { index: join(root, "apps/api/src/vercel.ts") },
   outDir: fn,
   format: ["esm"],

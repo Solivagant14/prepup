@@ -30,9 +30,12 @@ The workflow then:
 
 1. backs up the production database (it stops if this fails),
 2. runs migrations on production,
-3. moves `production` to the commit, which Vercel deploys,
-4. waits until `/health` reports that commit, then checks the connector answers,
-5. tags `vX.Y.Z` and publishes release notes built from the merged pull requests.
+3. tags the commit `vX.Y.Z`,
+4. moves `production` to the commit, which Vercel deploys,
+5. waits until `/health` reports that commit, then checks the connector answers and the version,
+6. publishes release notes built from the merged pull requests.
+
+The tag comes before the deploy so the build can report it: `scripts/app-version.mjs` asks GitHub which tag points at the commit being built, and bakes it in as the version the connector and `/health` show. Staging and previews have no tag, so they show branch and commit (`main-c8c9f08`). If a release fails after tagging, the tag stays: production may already run that commit. The next run takes the next number.
 
 ### Version names
 

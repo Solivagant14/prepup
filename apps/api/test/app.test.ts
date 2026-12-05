@@ -45,9 +45,10 @@ async function mcp(user: string, method: string, params: Record<string, unknown>
 describe("health", () => {
   it("reports the deployed commit so a release can tell when it is live", async () => {
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "abc123");
+    vi.stubEnv("APP_VERSION", "1.0.0-beta.2");
     try {
       const res = await app.request("/health");
-      expect(await res.json()).toEqual({ ok: true, commit: "abc123" });
+      expect(await res.json()).toEqual({ ok: true, commit: "abc123", version: "1.0.0-beta.2" });
     } finally {
       vi.unstubAllEnvs();
     }
@@ -55,9 +56,10 @@ describe("health", () => {
 
   it("reports no commit outside Vercel", async () => {
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", undefined);
+    vi.stubEnv("APP_VERSION", undefined);
     try {
       const res = await app.request("/health");
-      expect(await res.json()).toEqual({ ok: true, commit: null });
+      expect(await res.json()).toEqual({ ok: true, commit: null, version: "dev" });
     } finally {
       vi.unstubAllEnvs();
     }
@@ -676,7 +678,7 @@ describe("topic links over MCP", () => {
       capabilities: {},
       clientInfo: { name: "test", version: "1" },
     });
-    expect(init.result.serverInfo.version).toBe("0.7.0");
+    expect(init.result.serverInfo.version).toBe("dev");
     expect(init.result.instructions).toMatch(/call link_topics only after they say yes/);
     expect(init.result.instructions).toMatch(/builds on is weaker, test that prerequisite first/);
   });

@@ -3,9 +3,10 @@ name: Release
 # Ships what is on staging (main) to production, in a fixed order:
 #   1. back up production (stops if this fails)
 #   2. run migrations on production (they are additive, so the old code keeps working)
-#   3. move the `production` branch, which Vercel deploys to the production domain
-#   4. wait for the new version, then smoke-test it
-#   5. tag the version and publish release notes
+#   3. tag the version, so the build can report it (scripts/app-version.mjs)
+#   4. move the `production` branch, which Vercel deploys to the production domain
+#   5. wait for the new version, then smoke-test it
+#   6. publish release notes
 # To roll back, run it with `ref` set to an earlier tag, e.g. v1.0.0-beta.1. See docs/releasing.md.
 
 on:
@@ -111,6 +112,14 @@ jobs:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
         run: pnpm db:migrate
 
+      # Before production moves: Vercel's build looks up the tag on this commit
+      # and bakes it in as the version the connector and /health report.
+      - name: Tag the version
+        if: needs.prepare.outputs.mode == 'release'
+        run: |
+          git tag "$VERSION" "$SHA"
+          git push origin "$VERSION"
+
       - name: Move the production branch
         run: |
           if [ "$MODE" = "rollback" ]; then
@@ -122,8 +131,12 @@ jobs:
       - name: Wait for the new version to go live
         run: |
           for i in $(seq 1 60); do
-            live=$(curl -fsS --max-time 15 "$SITE/health" | jq -r '.commit // empty' || true)
-            if [ "$live" = "$SHA" ]; then echo "Live after ~$((i * 10))s."; exit 0; fi
+            health=$(curl -fsS --max-time 15 "$SITE/health" || true)
+            live=$(jq -r '.commit // empty' <<< "$health" 2>/dev/null || true)
+            if [ "$live" = "$SHA" ]; then
+              echo "Live after ~$((i * 10))s, reporting version $(jq -r '.version // "?"' <<< "$health")."
+              exit 0
+            fi
             sleep 10
           done
           echo "::error::$SITE didn't serve $SHA within 10 minutes. Check the deployment in Vercel."
@@ -137,14 +150,16 @@ jobs:
           tools=$(curl -fsS "$SITE/connector" | jq '.tools | length')
           [ "$tools" -gt 0 ] || { echo "::error::The connector lists no tools."; exit 1; }
           echo "Healthy: connector at $resource with $tools tools."
+          if [ "$MODE" = "release" ]; then
+            reported=$(curl -fsS "$SITE/health" | jq -r '.version // empty')
+            [ "$reported" = "${VERSION#v}" ] || echo "::warning::The site reports version '$reported', expected ${VERSION#v}. Check the build log's 'App version' line."
+          fi
 
-      - name: Tag and publish release notes
+      - name: Publish release notes
         if: needs.prepare.outputs.mode == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git tag "$VERSION" "$SHA"
-          git push origin "$VERSION"
           pre=""; case "$VERSION" in *-*) pre="--prerelease" ;; esac
           gh release create "$VERSION" --target "$SHA" --title "$VERSION" --generate-notes $pre
 
