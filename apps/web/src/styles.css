@@ -140,7 +140,7 @@ button { cursor: pointer; }
 .view-tab[aria-selected="true"] { background: var(--surface); box-shadow: var(--shadow-segment); color: var(--ink); font-weight: 600; }
 
 /* Graph view: a board that pans and zooms. touch-action: none hands every gesture on it to the board. */
-.board { position: relative; height: clamp(360px, 68dvh, 760px); overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background-color: var(--surface); background-image: radial-gradient(circle, #d9d9de 1px, transparent 1.2px); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: contain; }
+.board { position: relative; height: clamp(360px, 68dvh, 760px); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-xl); background-color: var(--surface); background-image: radial-gradient(circle, #e3e2ee 1px, transparent 1.2px); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: contain; }
 .board.dragging { cursor: grabbing; }
 .board-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .board-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
@@ -150,7 +150,7 @@ button { cursor: pointer; }
 .board-edges path.on { stroke: var(--accent); stroke-width: 2; }
 .board-edges path.off { opacity: 0.25; }
 /* How to move around, pinned to the board's corner; it doesn't pan with the topics or catch the pointer. */
-.board-hint { position: absolute; left: 12px; bottom: 12px; margin: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); font-size: 12px; color: var(--muted); pointer-events: none; max-width: calc(100% - 24px); }
+.board-hint { position: absolute; left: 16px; bottom: 12px; margin: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface) 92%, transparent); font-size: 13px; color: var(--ink-2); pointer-events: none; max-width: calc(100% - 32px); }
 .board-hint .hint-touch { display: none; }
 /* Touch screens get touch words; a mouse or trackpad keeps Ctrl + scroll. */
 @media (pointer: coarse) {
@@ -161,20 +161,22 @@ button { cursor: pointer; }
 @media (max-width: 640px) {
   .board-hint { top: 12px; bottom: auto; }
 }
-.board-label { position: absolute; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; letter-spacing: 0.01em; }
-.board-label .mono { margin-left: 4px; }
-.node { position: absolute; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 9px 12px; text-align: left; border: 1px solid; border-radius: 10px; cursor: pointer; transition: opacity 0.12s, box-shadow 0.12s; }
+.board-label { position: absolute; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.board-label .num { margin-left: 4px; }
+.node { position: absolute; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 8px 11px; text-align: left; border: 1px solid; border-radius: var(--radius-md); cursor: pointer; transition: opacity 0.12s, box-shadow 0.12s; }
 .board.dragging .node { cursor: grabbing; }
-.node:hover, .node.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
-.node.off { opacity: 0.4; }
-.node-term { font-size: 14px; font-weight: 500; line-height: 1.25; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.node-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; opacity: 0.82; white-space: nowrap; }
-.board-controls { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 1px 3px rgba(24, 24, 27, 0.08); cursor: default; }
+.node:hover, .node.on { box-shadow: 0 0 0 2px var(--accent), 0 6px 16px rgba(30, 27, 75, 0.14); }
+.node.off { opacity: 0.45; }
+.node-term { font-family: var(--display); font-size: 14px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; white-space: nowrap; }
+.node .meter { gap: 2px; }
+.node .meter span { width: 8px; height: 3px; }
+.board-controls { position: absolute; right: 16px; bottom: 12px; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-segment); cursor: default; }
 .board-controls button { min-width: 36px; height: 36px; padding: 0 8px; border: none; border-radius: 7px; background: transparent; font-size: 16px; }
 .board-controls button:hover:not(:disabled) { background: var(--sunken); }
 .board-controls button:disabled { opacity: 0.35; cursor: default; }
 .board-controls .fit { font-size: 13px; font-weight: 500; }
-.board-controls span { min-width: 44px; text-align: center; font-size: 12px; color: var(--ink-2); }
+.board-controls span { min-width: 44px; text-align: center; font-family: var(--display); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 @media (prefers-reduced-motion: reduce) { .board-edges path, .node { transition: none; } }
 
 /* Filters: underlined tabs with a count badge, on the same row as the view switch. */

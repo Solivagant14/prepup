@@ -20,6 +20,8 @@ import {
   type View,
 } from "../lib/graph.js";
 
+const SEGMENTS = [1, 2, 3, 4, 5] as const;
+
 /** A press that travels less than this is a tap, not a drag. */
 const TAP_SLOP = 5;
 
@@ -188,11 +190,12 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
         </svg>
         {layout.unlinkedLabel && (
           <span className="board-label" style={{ left: layout.unlinkedLabel.x, top: layout.unlinkedLabel.y }}>
-            Not linked yet <span className="mono">{layout.unlinkedLabel.count}</span>
+            Not linked yet <span className="num">{layout.unlinkedLabel.count}</span>
           </span>
         )}
         {layout.nodes.map(({ topic, x, y }) => {
           const look = cardLook(topic);
+          const fade = topic.fadingSoon && topic.daysUntilDrop !== null ? `fades in ${topic.daysUntilDrop} ${topic.daysUntilDrop === 1 ? "day" : "days"}` : "";
           const links = [
             topic.buildsOn.length ? `builds on ${topic.buildsOn.map((t) => t.term).join(", ")}` : "",
             topic.neededFor.length ? `needed for ${topic.neededFor.map((t) => t.term).join(", ")}` : "",
@@ -203,7 +206,7 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
               type="button"
               className={`node${near && !near.has(topic.id) ? " off" : ""}${active === topic.id ? " on" : ""}`}
               style={{ left: x, top: y, width: NODE_W, height: NODE_H, background: look.background, borderColor: look.border, color: look.ink }}
-              aria-label={[`${topic.term}, ${topic.level}, ${topic.score} of 5`, ...links].join("; ")}
+              aria-label={[`${topic.term}, ${topic.level}, ${topic.score} of 5${fade ? `, ${fade}` : ""}`, ...links].join("; ")}
               title={topic.term}
               onClick={() => !moved.current && onOpen(topic.id)}
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(topic.id)}
@@ -216,9 +219,19 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
             >
               <span className="node-term">{topic.term}</span>
               <span className="node-meta">
-                <span>{topic.fadingSoon ? `fades in ${topic.daysUntilDrop}d` : topic.level}</span>
-                <span className="mono">{topic.score}/5</span>
+                <span>{topic.level}</span>
+                <span className="meter" aria-hidden="true">
+                  {SEGMENTS.map((n) => (
+                    <span key={n} style={{ background: n <= topic.score ? (look.lightText ? "#FFFFFF" : "#312E81") : look.lightText ? "rgba(255,255,255,0.25)" : "rgba(49,46,129,0.15)" }} />
+                  ))}
+                </span>
               </span>
+              {/* About to fade: the same countdown bar as on the card. */}
+              {look.countdown !== null && (
+                <span className="card-countdown" aria-hidden="true" style={{ background: look.lightText ? "rgba(255,255,255,0.18)" : "rgba(24,24,27,0.08)" }}>
+                  <span style={{ width: `${Math.round(look.countdown * 100)}%`, background: look.countdownColor }} />
+                </span>
+              )}
             </button>
           );
         })}
@@ -227,7 +240,7 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
         <button type="button" aria-label="Zoom out" disabled={k <= MIN_ZOOM} onClick={() => zoomButton(1 / 1.25)}>
           −
         </button>
-        <span className="mono" aria-live="polite">
+        <span aria-live="polite">
           {Math.round(k * 100)}%
         </span>
         <button type="button" aria-label="Zoom in" disabled={k >= MAX_ZOOM} onClick={() => zoomButton(1.25)}>
