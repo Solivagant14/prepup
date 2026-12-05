@@ -20,8 +20,10 @@ import {
   type AuthMode,
   type AuthNext,
 } from "../lib/auth.js";
+import { LEVELS, levelFill, onHero, RAMP } from "../lib/deck.js";
 import { PATHS } from "../lib/route.js";
 import { HostLinks } from "./HostLinks.js";
+import { BrandMark } from "./Shell.js";
 import { Link } from "./Link.js";
 import { ProviderIcon, PROVIDER_LABEL, PROVIDER_NAME } from "./ProviderIcon.js";
 
@@ -101,30 +103,73 @@ export function PasswordField({
   );
 }
 
+/** Five cards from Shaky to Can explain, cascading forward: the deck darkening as you learn. Picture only, so hidden from screen readers. */
+const SAMPLE = ["Photosynthesis", "Supply and demand", "Binary search", "Compound interest", "The water cycle"];
+
+function SampleDeck() {
+  return (
+    <div className="sample-deck" aria-hidden="true">
+      {SAMPLE.map((term, i) => {
+        const fill = levelFill(i + 1);
+        const light = fill.color === "#FFFFFF";
+        return (
+          <div key={term} className="sample-card" style={{ ...fill, ["--i" as string]: i }}>
+            <span className="sample-term">{term}</span>
+            <span className="sample-foot">
+              <span>{LEVELS[i]}</span>
+              <span className="meter">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span key={n} style={{ background: n <= i + 1 ? (light ? "#FFFFFF" : "#312E81") : light ? "rgba(255,255,255,0.25)" : "rgba(49,46,129,0.15)" }} />
+                ))}
+              </span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The frame both sign-in screens share: what PrepUp is on one side, the form on the other. */
 export function AuthFrame({ links, children }: { links: HostLinkTargets; children: ReactNode }) {
   return (
     <main className="auth">
       <aside className="auth-pitch">
-        <p className="auth-brand">PrepUp</p>
+        <p className="auth-brand">
+          <BrandMark />
+          PrepUp
+        </p>
         <h2>Know what you know.</h2>
-        <ul>
+        <ol>
           <li>
-            <strong>Add a term</strong> the moment you hear it.
+            <span><strong>Add a term</strong> the moment you hear it.</span>
           </li>
           <li>
-            <strong>Get tested</strong> by an AI assistant you already use.
+            <span><strong>Get tested</strong> by an AI assistant you already use.</span>
           </li>
           <li>
-            <strong>Watch your deck darken</strong> as it sticks, and fade when you leave it.
+            <span><strong>Watch your deck darken</strong> as it sticks, and fade when you leave it.</span>
           </li>
-        </ul>
+        </ol>
+        <SampleDeck />
         <Link to={PATHS.guide} className="auth-more">
           See how it works
         </Link>
       </aside>
+      {/* On a phone, a short version of the panel above the form. */}
+      <header className="auth-head">
+        <p className="auth-brand">
+          <BrandMark />
+          PrepUp
+        </p>
+        <p className="auth-head-line">Know what you know.</p>
+        <span className="auth-head-levels" aria-hidden="true">
+          {LEVELS.map((name, i) => (
+            <span key={name} style={{ background: onHero(RAMP[i]!) }} />
+          ))}
+        </span>
+      </header>
       <section className="auth-card">
-        <p className="auth-brand small">PrepUp</p>
         {children}
         <HostLinks links={links} showGuide />
       </section>
@@ -300,7 +345,15 @@ export function SignIn({
             {providers.map((p) => (
               <button key={p} type="button" className="btn social" disabled={busy !== null} onClick={() => void social(p)}>
                 <ProviderIcon provider={p} />
-                {busy === p ? `Opening ${PROVIDER_NAME[p]}…` : PROVIDER_LABEL[p]}
+                {busy === p ? (
+                  `Opening ${PROVIDER_NAME[p]}…`
+                ) : (
+                  <>
+                    {/* Side by side on a phone, so there the label is just the name. */}
+                    <span className="label-long">{PROVIDER_LABEL[p]}</span>
+                    <span className="label-short">{PROVIDER_NAME[p]}</span>
+                  </>
+                )}
               </button>
             ))}
           </div>

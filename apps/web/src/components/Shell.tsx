@@ -68,7 +68,7 @@ export function Shell({
 }
 
 /** The PrepUp mark: a deck stack, the same shape every deck has. */
-function BrandMark() {
+export function BrandMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
       <span />
