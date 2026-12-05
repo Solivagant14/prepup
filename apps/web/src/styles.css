@@ -733,3 +733,18 @@ details.more > :not(summary) { margin: 0 24px 22px; }
 .switch-row input:disabled { opacity: 0.6; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .switch-row input, .switch-row input::before { transition: none; } }
 
+
+/*
+ * Big screens (a 27" or 4K monitor): the whole app scales up, like the
+ * browser's own zoom, so text stays readable from a desk's distance and the
+ * layout keeps its laptop proportions. Laptop widths are untouched. The deck
+ * also gets wider, with a fifth column of cards; text pages stay narrow.
+ */
+@media (min-width: 1900px) {
+  html { zoom: 1.25; }
+  .appbar-in, .deck-page { max-width: 1480px; }
+  .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (min-width: 2400px) {
+  html { zoom: 1.5; }
+}

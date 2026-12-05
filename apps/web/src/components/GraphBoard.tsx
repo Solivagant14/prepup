@@ -38,9 +38,15 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
   const latest = useRef({ layout, view });
   latest.current = { layout, view };
 
+  /**
+   * The board's size in its own CSS pixels, where it sits on screen, and how many
+   * screen pixels one of its pixels covers. That isn't 1 when the page is scaled
+   * up (big screens), and pointer positions arrive in screen pixels.
+   */
   const size = () => {
-    const r = box.current!.getBoundingClientRect();
-    return { width: r.width, height: r.height, left: r.left, top: r.top };
+    const el = box.current!;
+    const r = el.getBoundingClientRect();
+    return { width: el.offsetWidth, height: el.offsetHeight, left: r.left, top: r.top, scale: r.width / el.offsetWidth || 1 };
   };
   const change = (next: (v: View) => View) => {
     touched.current = true;
@@ -65,13 +71,13 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
     // React's wheel listener is passive, and this one must stop the page from scrolling or zooming instead.
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      const { left, top } = size();
+      const { left, top, scale } = size();
       const unit = e.deltaMode === 1 ? 16 : 1;
       if (e.ctrlKey || e.metaKey) {
-        change((v) => zoomAt(v, Math.exp(-e.deltaY * unit * 0.01), e.clientX - left, e.clientY - top));
+        change((v) => zoomAt(v, Math.exp(-e.deltaY * unit * 0.01), (e.clientX - left) / scale, (e.clientY - top) / scale));
       } else {
         const [dx, dy] = e.shiftKey && e.deltaX === 0 ? [e.deltaY, 0] : [e.deltaX, e.deltaY];
-        change((v) => ({ ...v, x: v.x - dx * unit, y: v.y - dy * unit }));
+        change((v) => ({ ...v, x: v.x - (dx * unit) / scale, y: v.y - (dy * unit) / scale }));
       }
     };
     el.addEventListener("wheel", wheel, { passive: false });
@@ -98,13 +104,13 @@ export function GraphBoard({ topics, onOpen }: { topics: TopicView[]; onOpen: (i
       setDragging(true);
       for (const id of pointers.current.keys()) box.current!.setPointerCapture(id);
     }
-    const { left, top } = size();
+    const { left, top, scale } = size();
     if (pointers.current.size === 1) {
-      change((v) => ({ ...v, x: v.x + now.x - before.x, y: v.y + now.y - before.y }));
+      change((v) => ({ ...v, x: v.x + (now.x - before.x) / scale, y: v.y + (now.y - before.y) / scale }));
     } else {
       // Two fingers: zoom by how far apart they moved, and pan by how far their midpoint moved.
       const other = [...pointers.current.entries()].find(([id]) => id !== e.pointerId)![1];
-      const mid = (p: { x: number; y: number }) => ({ x: (p.x + other.x) / 2 - left, y: (p.y + other.y) / 2 - top });
+      const mid = (p: { x: number; y: number }) => ({ x: ((p.x + other.x) / 2 - left) / scale, y: ((p.y + other.y) / 2 - top) / scale });
       const spread = (p: { x: number; y: number }) => Math.max(1, Math.hypot(p.x - other.x, p.y - other.y));
       const [from, to] = [mid(before), mid(now)];
       change((v) => {
