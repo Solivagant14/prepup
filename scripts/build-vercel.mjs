@@ -27,7 +27,7 @@ await build({
   outDir: fn,
   format: ["esm"],
   platform: "node",
-  target: "node22",
+  target: "node26",
   noExternal: [/.*/],
   outExtension: () => ({ js: ".mjs" }),
   sourcemap: false,
@@ -41,7 +41,7 @@ writeFileSync(
   join(fn, ".vc-config.json"),
   JSON.stringify(
     {
-      runtime: "nodejs22.x",
+      runtime: "nodejs26.x",
       handler: "index.mjs",
       launcherType: "Nodejs",
       shouldAddHelpers: false,

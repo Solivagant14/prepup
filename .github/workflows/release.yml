@@ -100,7 +100,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: needs.prepare.outputs.mode == 'release'
         with:
-          node-version: 22
+          node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
         if: needs.prepare.outputs.mode == 'release'
