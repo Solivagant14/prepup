@@ -40,7 +40,7 @@ It works with any app that can add a remote MCP server. The [guide](https://prep
 3. Follow [Connect your assistant](https://prepup.site/guide/connect) for the app you use.
 4. Start a new chat and say **"test me on my PrepUp topics"**.
 
-The hosted copy is free and runs on free hosting plans. Its [costs page](https://prepup.site/costs) shows what it costs to run and the limits each person gets. Only you can read your deck, and **Erase all my data** in Settings removes it.
+The hosted copy is free and runs on free hosting plans. Only you can read your deck, and **Erase all my data** in Settings removes it.
 
 ## Run your own
 

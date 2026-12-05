@@ -7,7 +7,7 @@ describe("addresses", () => {
     expect(screenFor("/")).toBe("deck");
     expect(screenFor("/guide")).toBe("guide");
     expect(screenFor("/settings")).toBe("settings");
-    expect(screenFor("/costs")).toBe("costs");
+    expect(screenFor("/costs")).toBeNull();
     for (const [screen, path] of Object.entries(PATHS)) expect(screenFor(path)).toBe(screen);
   });
 
@@ -29,15 +29,16 @@ describe("addresses", () => {
     expect(movedPath("/claude")).toBe("/guide/connect");
     expect(movedPath("/claude/")).toBe("/guide/connect");
     expect(movedPath("/account")).toBe("/settings");
+    expect(movedPath("/costs")).toBe("/");
     expect(movedPath("/")).toBeNull();
     expect(movedPath("/guide")).toBeNull();
     // Wherever an old address leads, PrepUp has a screen for it.
-    for (const old of ["/claude", "/account"]) expect(screenFor(movedPath(old)!)).not.toBeNull();
+    for (const old of ["/claude", "/account", "/costs"]) expect(screenFor(movedPath(old)!)).not.toBeNull();
   });
 
   it("keeps old # links working", () => {
     expect(legacyPath("#/claude")).toBe("/guide/connect");
-    expect(legacyPath("#/costs")).toBe("/costs");
+    expect(legacyPath("#/costs")).toBe("/");
     expect(legacyPath("#/")).toBe("/");
   });
 

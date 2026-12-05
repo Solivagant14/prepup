@@ -2,7 +2,6 @@
 import type { OAuthProvider } from "@prepup/contracts";
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
-import { Costs } from "./components/Costs.js";
 import { Deck } from "./components/Deck.js";
 import { Guide } from "./components/Guide.js";
 import { Settings } from "./components/Settings.js";
@@ -35,8 +34,8 @@ export function App() {
   if (!config) return null;
   if (config.authMode === "dev") return <Home api={devApi} links={config} account={null} />;
   if (!config.supabaseUrl || !config.supabasePublishableKey) {
-    // The guide and the costs page need no sign-in settings, so they still show.
-    if (screen === "guide" || screen === "costs") return <PublicPage screen={screen} links={config} />;
+    // The guide needs no sign-in settings, so it still shows.
+    if (screen === "guide") return <PublicPage screen={screen} links={config} />;
     return <p className="app-error error">PrepUp isn't configured yet (missing Supabase settings).</p>;
   }
   return (
@@ -75,8 +74,6 @@ function Home({
         <Guide links={links} />
       ) : screen === "settings" ? (
         <Settings api={api} account={account} {...(onSignOut ? { onSignOut } : {})} />
-      ) : screen === "costs" ? (
-        <Costs />
       ) : (
         <Deck api={api} />
       )}
@@ -91,12 +88,12 @@ function useTitle(screen: keyof typeof TITLES) {
   }, [screen]);
 }
 
-/** The guide and the costs page are public: signed out, they show in a plain frame instead of the sign-in screen. */
-function PublicPage({ screen, links }: { screen: "guide" | "costs"; links: HostLinkTargets }) {
+/** The guide is public: signed out, it shows in a plain frame instead of the sign-in screen. */
+function PublicPage({ screen, links }: { screen: "guide"; links: HostLinkTargets }) {
   useTitle(screen);
   return (
     <PublicFrame screen={screen} links={links}>
-      {screen === "guide" ? <Guide links={links} /> : <Costs />}
+      <Guide links={links} />
     </PublicFrame>
   );
 }
@@ -139,7 +136,7 @@ function SupabaseApp({
   const screen = screenFor(usePath());
   if (session === undefined) return null;
   if (!session) {
-    if (screen === "guide" || screen === "costs") return <PublicPage screen={screen} links={links} />;
+    if (screen === "guide") return <PublicPage screen={screen} links={links} />;
     return <SignIn supabase={supabase} providers={providers} links={links} arrival={ARRIVAL.message} />;
   }
   if (recovering) return <NewPassword supabase={supabase} links={links} onDone={() => setRecovering(false)} />;

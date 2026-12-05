@@ -71,7 +71,7 @@ Open **Guide › Connect your assistant** (`/guide/connect`) on your site. It sh
 
 - Turn on nightly backups: [backups.md](backups.md).
 - Tell people what you store: their topics, scores, explanations, test answers and sign-in email. They can remove all but the email with **Erase all my data** in Settings; you can delete the sign-in record in Supabase under Authentication › Users.
-- Optionally describe your copy on its public costs page: see [configuration.md](configuration.md#the-costs-page).
+- Optionally set the footer's support and source links: see [configuration.md](configuration.md#footer-links).
 
 ## Use your own domain
 

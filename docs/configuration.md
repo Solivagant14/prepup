@@ -31,14 +31,10 @@ These protect a shared copy from one heavy account.
 | `RATE_LIMIT_PER_DAY` | 5000 | Requests per user per day |
 | `MAX_TOPICS_PER_USER` | 500 | Topics per deck. 500 is the maximum |
 
-## The costs page
-
-`/costs` is public and works with no settings. These make it describe your copy. It shows totals only, never anyone's topics.
+## Footer links
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `HOSTING_COST_PER_MONTH` | 0 | What the copy costs you a month, in US dollars |
-| `DATABASE_LIMIT_MB` | 500 | The database size your plan allows (Supabase Free is 500) |
 | `SUPPORT_URL` | empty | An `https://` link for people who want to chip in. Empty hides it |
 | `SOURCE_URL` | this repo | Shown as "Source". Point it at your fork |
 

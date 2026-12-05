@@ -75,7 +75,6 @@ describe("wording", () => {
   const NAMED = ["components/guide/pages.tsx", "lib/guide.ts"];
   const files = [
     "App.tsx",
-    "components/Costs.tsx",
     "components/Deck.tsx",
     "components/GetStarted.tsx",
     "components/Guide.tsx",
@@ -92,7 +91,7 @@ describe("wording", () => {
     "lib/deck.ts",
     "lib/route.ts",
     "lib/account.ts",
-    "lib/costs.ts",
+    "lib/links.ts",
   ];
 
   it("names no one AI app outside the connect steps", () => {

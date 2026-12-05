@@ -2,7 +2,6 @@
 import type {
   DeckRef,
   DeckView,
-  HostStatusView,
   OAuthProvider,
   ReviewEventView,
   TopicView,
@@ -61,13 +60,6 @@ export async function loadConfig(): Promise<AppConfig> {
 export async function loadConnector(): Promise<ConnectorInfo> {
   const res = await fetch("/connector");
   if (!res.ok) throw new ApiError(res.status, "Could not load this part of the guide right now");
-  return res.json();
-}
-
-/** The public costs page's numbers. No sign-in needed. */
-export async function loadHostStatus(): Promise<HostStatusView> {
-  const res = await fetch("/host-status");
-  if (!res.ok) throw new ApiError(res.status, "Could not load the costs right now");
   return res.json();
 }
 

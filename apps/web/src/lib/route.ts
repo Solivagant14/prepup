@@ -4,16 +4,15 @@
  */
 import { useSyncExternalStore } from "react";
 
-export type Screen = "deck" | "guide" | "settings" | "costs";
+export type Screen = "deck" | "guide" | "settings";
 
-export const PATHS: Record<Screen, string> = { deck: "/", guide: "/guide", settings: "/settings", costs: "/costs" };
+export const PATHS: Record<Screen, string> = { deck: "/", guide: "/guide", settings: "/settings" };
 
 /** What the browser tab says on each screen. Guide pages name themselves. */
 export const TITLES: Record<Screen, string> = {
   deck: "PrepUp",
   guide: "Guide · PrepUp",
   settings: "Settings · PrepUp",
-  costs: "Costs · PrepUp",
 };
 
 const clean = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
@@ -26,8 +25,8 @@ export function screenFor(pathname: string): Screen | null {
   return found ?? null;
 }
 
-/** Screens that were renamed. Old links and bookmarks land on what replaced them. */
-const MOVED: Record<string, string> = { "/claude": "/guide/connect", "/account": "/settings" };
+/** Screens that were renamed or removed. Old links and bookmarks land on what replaced them, or on the deck. */
+const MOVED: Record<string, string> = { "/claude": "/guide/connect", "/account": "/settings", "/costs": "/" };
 
 /** Where a renamed address leads now, or null for an address that hasn't moved. */
 export function movedPath(pathname: string): string | null {

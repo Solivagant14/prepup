@@ -30,9 +30,6 @@ const Config = z
     RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
     RATE_LIMIT_PER_DAY: z.coerce.number().int().min(1).default(5000),
     MAX_TOPICS_PER_USER: z.coerce.number().int().min(1).max(500).default(DEFAULT_MAX_TOPICS),
-    // What the public costs page shows. All optional: a private copy can leave them alone.
-    HOSTING_COST_PER_MONTH: z.coerce.number().min(0).max(100000).default(0),
-    DATABASE_LIMIT_MB: z.coerce.number().int().min(1).default(500),
     // A "support this" link (Buy Me a Coffee, GitHub Sponsors...). Empty hides it.
     SUPPORT_URL: optionalHttpsUrl,
     SOURCE_URL: z.url().default("https://github.com/Solivagant14/prepup"),

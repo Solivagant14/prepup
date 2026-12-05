@@ -22,7 +22,7 @@ export const GUIDE: GuidePage[] = [
   { slug: "links", title: "Linking topics", group: "Using PrepUp", summary: "Topics that build on each other, and the graph view." },
   { slug: "assistant", title: "What your assistant does", group: "Using PrepUp", summary: "What it can read or change, and what never happens without your yes." },
   { slug: "troubleshooting", title: "Troubleshooting", group: "Help", summary: "It won't connect, the deck is empty, the testing style is ignored." },
-  { slug: "data", title: "Your data and costs", group: "Help", summary: "What is stored, how to erase it, and who pays." },
+  { slug: "data", title: "Your data", group: "Help", summary: "What is stored and how to erase it." },
 ];
 
 export const GUIDE_GROUPS: GuideGroup[] = ["Get started", "Using PrepUp", "Help"];
