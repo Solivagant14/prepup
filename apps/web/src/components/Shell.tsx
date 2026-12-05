@@ -51,7 +51,7 @@ export function Shell({
       <main>{children}</main>
 
       <footer className="app-foot">
-        <HostLinks links={links} showCosts={screen !== "costs"} />
+        <HostLinks links={links} />
       </footer>
 
       <nav className="tabbar" aria-label="Sections">
@@ -67,15 +67,15 @@ export function Shell({
 }
 
 /**
- * The frame for someone who isn't signed in, around the pages anyone may
- * read: the guide and the costs page.
+ * The frame for someone who isn't signed in, around the page anyone may
+ * read: the guide.
  */
 export function PublicFrame({
   screen,
   links,
   children,
 }: {
-  screen: "guide" | "costs";
+  screen: "guide";
   links: HostLinkTargets;
   children: ReactNode;
 }) {
@@ -91,9 +91,6 @@ export function PublicFrame({
             <Link to={PATHS.guide} aria-current={current("guide")}>
               Guide
             </Link>
-            <Link to={PATHS.costs} aria-current={current("costs")}>
-              Costs
-            </Link>
           </nav>
           <Link to={PATHS.deck} className="btn primary appbar-end">
             Sign in
@@ -102,7 +99,7 @@ export function PublicFrame({
       </header>
       <main>{children}</main>
       <footer className="app-foot">
-        <HostLinks links={links} showCosts={screen !== "costs"} showGuide={screen !== "guide"} />
+        <HostLinks links={links} />
       </footer>
     </div>
   );
@@ -165,10 +162,6 @@ function AccountMenu({
             <SlidersIcon />
             Settings
           </Link>
-          <Link to={PATHS.costs} className="menu-item" onClick={close}>
-            <CoinIcon />
-            What PrepUp costs
-          </Link>
           {onSignOut && (
             <button
               type="button"
@@ -230,14 +223,6 @@ function PersonIcon() {
     <svg {...icon}>
       <circle cx="12" cy="8" r="3.5" />
       <path d="M5 20a7 7 0 0 1 14 0" />
-    </svg>
-  );
-}
-function CoinIcon() {
-  return (
-    <svg {...icon}>
-      <circle cx="12" cy="12" r="8.5" />
-      <path d="M14.5 9.5c-.4-.9-1.3-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1.2 0-2.1-.6-2.5-1.5M12 6.5V8m0 8v1.5" />
     </svg>
   );
 }

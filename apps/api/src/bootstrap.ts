@@ -21,10 +21,7 @@ export function bootstrap(config: Config) {
       perDay: config.RATE_LIMIT_PER_DAY,
     },
     host: {
-      monthlyCostUsd: config.HOSTING_COST_PER_MONTH,
       sourceUrl: config.SOURCE_URL,
-      databaseLimitMb: config.DATABASE_LIMIT_MB,
-      maxTopics: config.MAX_TOPICS_PER_USER,
       ...(config.SUPPORT_URL ? { supportUrl: config.SUPPORT_URL } : {}),
     },
     ...(config.SUPABASE_URL ? { supabaseUrl: config.SUPABASE_URL } : {}),

@@ -31,7 +31,7 @@ PrepUp has no AI of its own and calls no LLM API. An AI app connects over MCP an
 | `packages/core` | Scoring, fade and link rules as pure functions, `PrepUpService`, the `PrepUpRepository` port, an in-memory repository for tests |
 | `packages/db` | Drizzle schema, SQL migrations, the Postgres repository |
 | `apps/api` | Hono server: REST routes, the MCP server at `/mcp`, token checks, rate limits, the OAuth consent page |
-| `apps/web` | React + Vite web app: deck, graph view, guide, settings, sign-in, costs page |
+| `apps/web` | React + Vite web app: deck, graph view, guide, settings, sign-in |
 | `scripts/build-vercel.mjs` | Builds the web app and the API into Vercel's Build Output format |
 
 ### Where to make a change
@@ -74,7 +74,7 @@ These are product rules, enforced in the core and covered by tests.
 
 **Data**
 
-- Every query is scoped by `workspace_id`, and by `user_id` for personal data. The one exception is the public costs page, which returns host-wide totals and never a row.
+- Every query is scoped by `workspace_id`, and by `user_id` for personal data. No query reads across workspaces.
 - **Erase all my data** removes every topic, score, explanation and history row a person has.
 
 ## Limits and safety
@@ -85,7 +85,6 @@ PrepUp is built to be shared on free plans, so one account can't crowd out the r
 - **500 topics per deck.** The cap is a core rule, so the web app and the connector hit the same wall.
 - **Tokens are checked three ways:** signed by the Supabase project's keys, issued by that project, and carrying the audience Supabase gives signed-in users.
 - **Row Level Security is on with no policies**, so Supabase's public Data API can read nothing. The server enforces scoping in every query.
-- **The costs page** (`/costs`, public) reads its totals at most once every five minutes, however many people open it.
 
 The limits are environment variables: see [configuration.md](configuration.md).
 

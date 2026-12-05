@@ -713,13 +713,13 @@ function Troubleshooting({ links }: PageProps) {
         <Problem title="“Too many requests”">
           <p>
             Each person has a per-minute and a per-day limit, so one account can't crowd out the rest. Wait a minute
-            and carry on. The numbers are on the <Link to={PATHS.costs}>costs page</Link>.
+            and carry on.
           </p>
         </Problem>
         <Problem title="“…topics, the most PrepUp allows”">
           <p>
-            Each person can hold a fixed number of topics across all their decks, shown on the{" "}
-            <Link to={PATHS.costs}>costs page</Link>. Delete a topic you no longer need to add another.
+            Each person can hold a fixed number of topics across all their decks. Delete a topic you no longer need to
+            add another.
           </p>
         </Problem>
       </div>
@@ -738,7 +738,7 @@ function Troubleshooting({ links }: PageProps) {
 function Data({ links }: PageProps) {
   return (
     <>
-      <p className="guide-lead">What PrepUp keeps, how to remove it, and what it costs.</p>
+      <p className="guide-lead">What PrepUp keeps and how to remove it.</p>
 
       <h2>What is stored</h2>
       <ul>
@@ -767,12 +767,7 @@ function Data({ links }: PageProps) {
         </li>
       </ul>
 
-      <h2>What it costs</h2>
-      <p>
-        PrepUp is free to use. There is no AI bill, because the testing runs in your own AI app. The{" "}
-        <Link to={PATHS.costs}>costs page</Link> shows what this copy costs to run, how full it is, and the limits each
-        person gets.
-      </p>
+      <h2>Open source</h2>
       <p>
         PrepUp is open source.{" "}
         <a href={links.sourceUrl} target="_blank" rel="noreferrer">
