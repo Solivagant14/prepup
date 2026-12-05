@@ -6,7 +6,7 @@ name: Release
 #   3. move the `production` branch, which Vercel deploys to the production domain
 #   4. wait for the new version, then smoke-test it
 #   5. tag the version and publish release notes
-# To roll back, run it with `ref` set to an earlier tag, e.g. v0.8.0. See docs/releasing.md.
+# To roll back, run it with `ref` set to an earlier tag, e.g. v1.0.0-beta.1. See docs/releasing.md.
 
 on:
   workflow_dispatch:
@@ -16,8 +16,13 @@ on:
         type: choice
         options: [minor, patch, major]
         default: minor
+      stage:
+        description: "none = stable; beta/rc = a pre-release (v1.0.0-beta.1). An open beta line continues whatever the bump."
+        type: choice
+        options: [none, beta, rc, alpha]
+        default: none
       ref:
-        description: "What to ship: main, or an earlier tag (e.g. v0.8.0) to roll back"
+        description: "What to ship: main, or an earlier tag (e.g. v1.0.0-beta.1) to roll back"
         type: string
         default: main
 
@@ -47,6 +52,7 @@ jobs:
         env:
           REF: ${{ inputs.ref }}
           BUMP: ${{ inputs.bump }}
+          STAGE: ${{ inputs.stage }}
         run: |
           set -euo pipefail
           if git rev-parse -q --verify "refs/tags/$REF" >/dev/null; then
@@ -57,14 +63,7 @@ jobs:
             if [ "$sha" = "$live" ]; then
               echo "::error::$REF ($sha) is already live. Nothing new to release."; exit 1
             fi
-            last=$(git tag --list 'v*.*.*' --sort=-v:refname | head -1)
-            IFS=. read -r major minor patch <<< "${last:-v0.7.0}"; major=${major#v}
-            case "$BUMP" in
-              major) major=$((major + 1)); minor=0; patch=0 ;;
-              minor) minor=$((minor + 1)); patch=0 ;;
-              patch) patch=$((patch + 1)) ;;
-            esac
-            version="v$major.$minor.$patch"
+            version=$(git tag --list 'v*' | node scripts/next-version.mjs "$BUMP" "$STAGE")
             if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
               echo "::error::Tag $version already exists."; exit 1
             fi
@@ -146,7 +145,8 @@ jobs:
         run: |
           git tag "$VERSION" "$SHA"
           git push origin "$VERSION"
-          gh release create "$VERSION" --target "$SHA" --title "$VERSION" --generate-notes
+          pre=""; case "$VERSION" in *-*) pre="--prerelease" ;; esac
+          gh release create "$VERSION" --target "$SHA" --title "$VERSION" --generate-notes $pre
 
       - name: How to roll back
         if: failure()

@@ -24,7 +24,7 @@ Vercel deploys prepup.site from the `production` branch. Nobody pushes to it by 
 
 1. Check staging.prepup.site works with what's on `main`.
 2. In GitHub: **Actions → Release → Run workflow**.
-3. Pick `bump`: `patch` for fixes, `minor` for features, `major` for a change that breaks connectors or self-hosters. Leave `ref` as `main`.
+3. Pick `bump`: `patch` for fixes, `minor` for features, `major` for a change that breaks connectors or self-hosters. Pick `stage`: `none` for a stable release, or `beta` / `rc` for a pre-release. Leave `ref` as `main`.
 
 The workflow then:
 
@@ -34,12 +34,25 @@ The workflow then:
 4. waits until `/health` reports that commit, then checks the connector answers,
 5. tags `vX.Y.Z` and publishes release notes built from the merged pull requests.
 
-Versions follow [SemVer](https://semver.org). The first release is `v0.8.0`.
+### Version names
+
+Versions follow [SemVer](https://semver.org): `MAJOR.MINOR.PATCH`. Raising one number resets the ones after it (`1.4.2` + minor = `1.5.0`). The workflow works the next number out with `scripts/next-version.mjs`.
+
+A pre-release adds a stage and a count: `v1.0.0-beta.1`. Pre-releases are marked **Pre-release** on GitHub, and they sort before their stable version (`alpha` < `beta` < `rc` < stable).
+
+| You run | Latest tags | You get |
+|---|---|---|
+| `major` + `beta` | none | `v1.0.0-beta.1` (the first release) |
+| any bump + `beta` | `v1.0.0-beta.1` | `v1.0.0-beta.2`: an open line continues |
+| any bump + `rc` | `v1.0.0-beta.2` | `v1.0.0-rc.1` (no going back to beta) |
+| any bump + `none` | `v1.0.0-rc.1` | `v1.0.0`: the line finishes |
+| `minor` + `none` | `v1.0.0` | `v1.1.0` |
+| `minor` + `beta` | `v1.0.0` | `v1.1.0-beta.1` |
 
 ## Roll back
 
 - **Fastest:** Vercel → Deployments → the previous production deployment → **Instant Rollback**. On Hobby this goes back one deployment.
-- **To any version:** run **Release** with `ref` set to its tag, e.g. `v0.8.0`. It moves `production` back to that tag without migrating or tagging.
+- **To any version:** run **Release** with `ref` set to its tag, e.g. `v1.0.0-beta.1`. It moves `production` back to that tag without migrating or tagging.
 
 Neither touches the database. That's safe because migrations only add things (next section). If data itself went wrong, restore a backup ([Backups](backups.md)).
 

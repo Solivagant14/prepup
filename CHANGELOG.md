@@ -1,6 +1,6 @@
 # Changelog
 
-What has shipped, newest first. From `v0.8.0` on, each release is tagged and has notes on the [Releases page](https://github.com/Solivagant14/prepup/releases); the hosted copy runs the latest release, and `main` runs on staging.
+What has shipped, newest first. From `v1.0.0-beta.1` on, each release is tagged and has notes on the [Releases page](https://github.com/Solivagant14/prepup/releases); the hosted copy runs the latest release, and `main` runs on staging.
 
 If you run your own copy, entries marked **migration** need `pnpm db:migrate` after you pull them ([how](docs/self-hosting.md#2-create-the-tables)).
 
