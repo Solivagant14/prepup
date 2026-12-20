@@ -19,7 +19,7 @@
     "dev:web": "pnpm --filter @prepup/web dev"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12",
     "tsup": "^9.0.0"
